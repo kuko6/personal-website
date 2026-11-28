@@ -2,21 +2,19 @@
   import { onMount, untrack } from "svelte";
   import AlbumCover from "../../../../components/AlbumCover.svelte";
   import {
-    albumId,
-    appendAlbums,
+    appendTracks,
     relativeTime,
+    trackId,
     type MusicFeed,
   } from "$lib/music";
   import type { PageData } from "./$types";
 
   let { data }: { data: PageData } = $props();
   const initial = untrack(() => data.feed);
-  let albums = $state(initial.albums);
+  let tracks = $state(initial.wallTracks);
   let nextCursor = $state(initial.nextCursor);
   let playingId = $state(
-    initial.nowPlaying?.album
-      ? albumId(initial.nowPlaying.artist, initial.nowPlaying.album)
-      : null,
+    initial.nowPlaying ? trackId(initial.nowPlaying) : null,
   );
   let loading = $state(false);
   let error = $state(initial.message ?? "");
@@ -29,11 +27,9 @@
   let refreshRequest: AbortController | null = null;
 
   $effect(() => {
-    albums = data.feed.albums;
+    tracks = data.feed.wallTracks;
     nextCursor = data.feed.nextCursor;
-    playingId = data.feed.nowPlaying?.album
-      ? albumId(data.feed.nowPlaying.artist, data.feed.nowPlaying.album)
-      : null;
+    playingId = data.feed.nowPlaying ? trackId(data.feed.nowPlaying) : null;
     error = data.feed.message ?? "";
     duplicateBatches = 0;
   });
@@ -55,17 +51,17 @@
       const feed = result as MusicFeed;
       if (feed.nextCursor === cursor)
         throw new Error("The archive could not advance. Try again.");
-      const updated = appendAlbums(albums, feed.albums);
+      const updated = appendTracks(tracks, feed.wallTracks);
       duplicateBatches =
-        updated.length === albums.length ? duplicateBatches + 1 : 0;
-      albums = updated;
+        updated.length === tracks.length ? duplicateBatches + 1 : 0;
+      tracks = updated;
       nextCursor = feed.nextCursor;
     } catch (cause) {
       if (!disposed)
         error =
           cause instanceof Error
             ? cause.message
-            : "Older albums couldn't be loaded.";
+            : "Older songs couldn't be loaded.";
     } finally {
       if (!disposed) loading = false;
     }
@@ -101,9 +97,7 @@
         if (!response.ok) throw new Error("Unavailable");
         const feed = (await response.json()) as MusicFeed;
         if (!disposed)
-          playingId = feed.nowPlaying?.album
-            ? albumId(feed.nowPlaying.artist, feed.nowPlaying.album)
-            : null;
+          playingId = feed.nowPlaying ? trackId(feed.nowPlaying) : null;
       } catch {
         if (!disposed) playingId = null;
       }
@@ -122,28 +116,27 @@
   <title>Musicwall | jpovinec.me</title>
   <meta
     name="description"
-    content="A wall of the albums I've been listening to, newest first."
+    content="A wall of the songs I've been listening to, newest first."
   />
 </svelte:head>
 
-<div class="album-wall" aria-label="Albums, most recently listened first">
-  {#each albums as album, index (album.id)}
+<div class="song-wall" aria-label="Songs, most recently listened first">
+  {#each tracks as track, index (trackId(track))}
+    {@const playing = trackId(track) === playingId}
     <a
-      class="album"
-      class:is-playing={album.id === playingId}
-      href={album.url}
+      class="song"
+      class:is-playing={playing}
+      href={track.url}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`${album.name} by ${album.artist}${album.id === playingId ? ", now listening" : `, ${relativeTime(album.playedAt, now)}`}`}
+      aria-label={`${track.name} by ${track.artist}${playing ? ", now listening" : `, ${relativeTime(track.playedAt, now)}`}`}
     >
-      <AlbumCover image={album.image} loading={index < 6 ? "eager" : "lazy"} />
-      <div class="album-details" aria-hidden="true">
-        <p class="album-name">{album.name}</p>
-        <p class="album-artist">{album.artist}</p>
-        <p class="album-time">
-          {album.id === playingId
-            ? "Now listening"
-            : relativeTime(album.playedAt, now)}
+      <AlbumCover image={track.image} loading={index < 6 ? "eager" : "lazy"} />
+      <div class="song-details" aria-hidden="true">
+        <p class="song-name">{track.name}</p>
+        <p class="song-artist">{track.artist}</p>
+        <p class="song-time">
+          {playing ? "Now listening" : relativeTime(track.playedAt, now)}
         </p>
       </div>
     </a>
@@ -166,46 +159,46 @@
       </a>
     {/if}
   {:else if loading}
-    <p>Loading older albums…</p>
+    <p>Loading older songs…</p>
   {:else if nextCursor}
-    <button class="text-link" onclick={retry}>[Load older albums]</button>
-  {:else if albums.length}
+    <button class="text-link" onclick={retry}>[Load older songs]</button>
+  {:else if tracks.length}
     <p>You've reached the beginning of this listening history.</p>
   {:else}
     <p>
       {data.feed.source === "unconfigured"
         ? "Listening history will be here soon."
-        : "No albums to show yet."}
+        : "No songs to show yet."}
     </p>
   {/if}
 </div>
 
 <style>
-  .album-wall {
+  .song-wall {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 3px;
     padding: 3px;
   }
-  .album {
+  .song {
     display: block;
     position: relative;
     aspect-ratio: 1;
     overflow: hidden;
     min-width: 0;
   }
-  .album.is-playing::after {
+  .song.is-playing::after {
     content: "";
     position: absolute;
     inset: 0;
     border: 3px solid var(--color-indigo-500);
     pointer-events: none;
   }
-  .album:focus-visible {
+  .song:focus-visible {
     outline: 3px solid white;
     outline-offset: -6px;
   }
-  .album-details {
+  .song-details {
     position: absolute;
     left: 0;
     right: 0;
@@ -217,21 +210,21 @@
     transition: opacity 120ms ease;
     pointer-events: none;
   }
-  .album:hover .album-details,
-  .album:focus-visible .album-details {
+  .song:hover .song-details,
+  .song:focus-visible .song-details {
     opacity: 1;
   }
-  .album-name {
+  .song-name {
     font-weight: 500;
     font-size: 16px;
     line-height: 1.35;
   }
-  .album-artist {
+  .song-artist {
     font-size: 14px;
     line-height: 1.4;
     margin-top: 3px;
   }
-  .album-time {
+  .song-time {
     font-size: 12px;
     line-height: 1.4;
     color: var(--color-gray-300);
@@ -253,34 +246,34 @@
     color: var(--color-gray-400);
   }
   @media (min-width: 1920px) {
-    .album-wall {
+    .song-wall {
       grid-template-columns: repeat(8, minmax(0, 1fr));
     }
   }
   @media (max-width: 1024px) {
-    .album-wall {
+    .song-wall {
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
   @media (max-width: 640px) {
-    .album-wall {
+    .song-wall {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
-    .album-details {
+    .song-details {
       padding: 8px;
     }
-    .album-name {
+    .song-name {
       font-size: 12px;
     }
-    .album-artist {
+    .song-artist {
       font-size: 11px;
     }
-    .album-time {
+    .song-time {
       font-size: 10px;
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .album-details {
+    .song-details {
       transition: none;
     }
   }

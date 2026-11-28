@@ -13,14 +13,16 @@
     - films
   -->
 <div class="space-y-5">
-  <h1><span class="rotated-underline">Garden</span> 🪴</h1>
-  <p class="leading-7">A collection of notes, interests, and other things.</p>
-  <ul class="list-disc mx-6 space-y-2 font-plex">
-    <li>
-      <a class="text-link" href="/garden/music">[Music]</a>
-      <span>- what I'm listening to, plus a musicwall of recently played albums.</span>
-    </li>
-  </ul>
+  <h1><span class="rotated-underline">Garden</span></h1>
+  <div class="space-y-3">
+    <p class="leading-7">A collection of notes, interests, and other things 🪴.</p>
+    <ul class="list-disc mx-6">
+      <li>
+        <a class="text-link" href="/garden/music">[Music]</a>
+        <span>- what I'm listening to and a musicwall of recently played songs.</span>
+      </li>
+    </ul>
+  </div>
 </div>
 
 <style>

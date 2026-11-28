@@ -58,7 +58,7 @@
         >
           [Click Correction]
         </a>
-        <span class="font-plex">
+        <span>
           - A two-stage segmentation method where an initial network is refined
           using user clicks through an auxiliary correction network.
         </span>
@@ -70,7 +70,7 @@
         >
           [Style Transfer]
         </a>
-        <span class="font-plex">
+        <span>
           - A Pytorch implementation of style transfer based on Adaptive
           Instance Normalization.
         </span>

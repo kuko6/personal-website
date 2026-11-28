@@ -10,76 +10,41 @@ export interface MusicTrack {
   isPlaying: boolean;
 }
 
-export interface MusicAlbum {
-  id: string;
-  name: string;
-  artist: string;
-  image: string;
-  url: string;
-  playedAt: number | null;
-  isPlaying: boolean;
-  track: string;
-}
-
 export interface MusicFeed {
   username: string;
   profileUrl: string;
   source: MusicSource;
   nowPlaying: MusicTrack | null;
   recentTracks: MusicTrack[];
-  albums: MusicAlbum[];
+  wallTracks: MusicTrack[];
   nextCursor: string | null;
   message?: string;
 }
 
-export function albumId(artist: string, album: string): string {
-  return [artist, album]
+export function trackId(track: Pick<MusicTrack, "artist" | "name">): string {
+  return [track.artist, track.name]
     .map((value) => value.normalize("NFKC").trim().toLowerCase())
     .join("\u0000");
 }
 
-export function albumUrl(artist: string, album: string): string {
-  return `https://www.last.fm/music/${encodeURIComponent(artist)}/${encodeURIComponent(album)}`;
-}
-
-export function albumsFromTracks(tracks: MusicTrack[]): MusicAlbum[] {
-  const albums = new Map<string, MusicAlbum>();
+// Keeps the first (most recent) play of each song, filling gaps from older plays.
+export function uniqueTracks(tracks: MusicTrack[]): MusicTrack[] {
+  const unique = new Map<string, MusicTrack>();
   for (const track of tracks) {
-    if (!track.album.trim()) continue;
-    const id = albumId(track.artist, track.album);
-    const previous = albums.get(id);
+    const id = trackId(track);
+    const previous = unique.get(id);
     if (!previous) {
-      albums.set(id, {
-        id,
-        name: track.album,
-        artist: track.artist,
-        image: track.image,
-        url: albumUrl(track.artist, track.album),
-        playedAt: track.playedAt,
-        isPlaying: track.isPlaying,
-        track: track.name,
-      });
+      unique.set(id, { ...track });
     } else {
-      if (!previous.image && track.image) previous.image = track.image;
-      if (previous.playedAt === null && track.playedAt !== null) {
-        previous.playedAt = track.playedAt;
-      }
-      if (track.isPlaying) {
-        previous.isPlaying = true;
-        previous.track = track.name;
-      }
+      previous.image ||= track.image;
+      previous.playedAt ??= track.playedAt;
     }
   }
-  return [...albums.values()];
+  return [...unique.values()];
 }
 
-export function appendAlbums(current: MusicAlbum[], older: MusicAlbum[]): MusicAlbum[] {
-  const seen = new Set(current.map((album) => album.id));
-  return [...current, ...older.filter((album) => {
-    if (seen.has(album.id)) return false;
-    seen.add(album.id);
-    return true;
-  })];
+export function appendTracks(current: MusicTrack[], older: MusicTrack[]): MusicTrack[] {
+  return uniqueTracks([...current, ...older]);
 }
 
 export function relativeTime(playedAt: number | null, now = Date.now()): string {

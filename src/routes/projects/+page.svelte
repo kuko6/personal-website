@@ -111,7 +111,7 @@
 <div class="space-y-5">
   <h1><span class="rotated-underline">Projects</span></h1>
   <div class="flex flex-col gap-3">
-    <ul class="list-disc mx-6 space-y-2 font-plex">
+    <ul class="list-disc mx-6 space-y-2">
       {#each project as p}
         <li>
           {#if p.open_source}

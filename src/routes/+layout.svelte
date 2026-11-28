@@ -3,6 +3,7 @@
   import { page } from "$app/state";
   import type { Snippet } from "svelte";
   import Navigation from "../components/Navigation.svelte";
+  import Breadcrumb from "../components/Breadcrumb.svelte";
   import LightModeButton from "../components/LightModeButton.svelte";
   import DarkModeButton from "../components/DarkModeButton.svelte";
   import { Confetti } from "svelte-confetti";
@@ -58,16 +59,10 @@
 >
   <header class:wall-header={isMusicwall}>
     {#if isMusicwall}
-      <nav
-        class="wall-breadcrumb font-plex text-base font-medium"
-        aria-label="Breadcrumb"
-      >
-        <a href="/garden/music" class="text-link">[Music]</a>
-        <span class="font-plex" aria-hidden="true">/</span>
-        <h1 class="font-plex text-base font-medium">
-          <span class="rotated-underline font-plex">Musicwall</span>
-        </h1>
-      </nav>
+      <Breadcrumb
+        parent={{ href: "/garden/music", label: "Music" }}
+        current="Musicwall"
+      />
       <div
         class="flex items-center gap-2"
         role="group"
@@ -136,7 +131,7 @@
         onmouseleave={handleMouseLeave}
       >
         <a
-          class="hover-rotated-underline font-plex text-sm"
+          class="hover-rotated-underline text-sm"
           href="https://github.com/kuko6/personal-website"
         >
           made by Jakub Povinec,
@@ -144,7 +139,7 @@
 
         <div class="pl-1 text-sm flex items-center h-5">
           {#if isVisible}
-            <span class="font-plex">2026</span>
+            <span>2026</span>
           {:else}
             <button
               class={confetti ? "animate-wiggle" : ""}
@@ -205,28 +200,6 @@
   :global(.dark) .wall-header {
     background: var(--color-stone-800);
   }
-  .wall-breadcrumb {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .rotated-underline {
-    position: relative;
-  }
-
-  .rotated-underline::after {
-    position: absolute;
-    left: 0;
-    bottom: -3px;
-    width: 100%;
-    height: 4px;
-    background: var(--color-indigo-400);
-    content: "";
-    transform: rotate(-2deg);
-    transform-origin: right bottom;
-  }
-
   .hover-rotated-underline {
     @apply relative;
   }

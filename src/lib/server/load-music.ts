@@ -10,7 +10,7 @@ export async function loadMusic(fetcher: typeof fetch, view: "overview" | "wall"
     source: "lastfm",
     nowPlaying: null,
     recentTracks: [],
-    albums: [],
+    wallTracks: [],
     nextCursor: null,
     message: typeof data.message === "string" ? data.message : "Listening history is temporarily unavailable.",
   };

@@ -1,4 +1,4 @@
-import { albumsFromTracks, type MusicFeed, type MusicTrack } from "../music";
+import { uniqueTracks, type MusicFeed, type MusicTrack } from "../music";
 
 export interface MusicConfig {
   username: string;
@@ -127,7 +127,7 @@ export async function musicFeed(
     source: config.apiKey ? "lastfm" : "unconfigured",
     nowPlaying: null,
     recentTracks: [],
-    albums: [],
+    wallTracks: [],
     nextCursor: null,
   };
   if (!config.apiKey) return base;
@@ -154,13 +154,13 @@ export async function musicFeed(
     page === 1 ? recentPage(fetcher, config, 1) : Promise.resolve(null),
   ]);
   const nowPlaying = current?.tracks.find((track) => track.isPlaying) ?? null;
-  const albums = albumsFromTracks([
+  const wallTracks = uniqueTracks([
     ...(nowPlaying ? [nowPlaying] : []),
     ...history.tracks.filter((track) => !track.isPlaying),
-  ]).filter((album) => album.image);
+  ]).filter((track) => track.image);
   return { ...base,
     nowPlaying,
-    albums,
+    wallTracks,
     nextCursor: page < history.totalPages ? `${page + 1}:${anchor}` : null,
   };
 }

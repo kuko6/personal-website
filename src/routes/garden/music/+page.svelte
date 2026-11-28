@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
   import AlbumCover from "../../../components/AlbumCover.svelte";
+  import Breadcrumb from "../../../components/Breadcrumb.svelte";
   import { relativeTime, type MusicFeed } from "$lib/music";
   import type { PageData } from "./$types";
 
@@ -63,19 +64,13 @@
   <title>Music | jpovinec.me</title>
   <meta
     name="description"
-    content="What I'm listening to, and a musicwall of recently played albums."
+    content="What I'm listening to and a musicwall of recently played songs."
   />
 </svelte:head>
 
 <div class="music-page">
-  <!-- <nav class="mb-5 flex items-center gap-2.5 text-sm leading-normal text-gray-500 dark:text-gray-400" aria-label="Breadcrumb"> -->
-  <!--   <a class="text-link" href="/garden">[Garden]</a> -->
-  <!--   <span aria-hidden="true">/</span> -->
-  <!--   <span>Music</span> -->
-  <!-- </nav> -->
-
   <div class="flex items-center justify-between gap-5">
-    <h1><span class="">Music</span></h1>
+    <Breadcrumb parent={{ href: "/garden", label: "Garden" }} current="Music" />
     <a class="text-link" href="/garden/music/wall">[Musicwall]</a>
   </div>
   <!-- <p class="mt-5 text-gray-500 dark:text-gray-400">A little corner for what I'm listening to.</p> -->
@@ -94,53 +89,50 @@
 
   {#if featured}
     <section
-      class="mt-5 flex items-center gap-4"
+      class="mt-5 flex items-start gap-4"
       aria-label={feed.nowPlaying ? "Now listening" : "Last listened"}
     >
-      <a
+      <div
         class="featured-cover aspect-square shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-500"
-        href={featured.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={`${featured.album || featured.name} by ${featured.artist} on Last.fm`}
-      >
+       >
         <AlbumCover
           image={featured.image}
           alt={`${featured.album || featured.name} cover`}
           loading="eager"
         />
-      </a>
-      <div class="min-w-0">
-        <p class="flex items-center gap-2 text-[11px] tracking-[0.12em] text-gray-500 uppercase dark:text-gray-400">
+      </div>
+      <div class="featured-details py-0.5 flex min-w-0 flex-col justify-between gap-1">
+        <p class="featured-label text-[11px] leading-none tracking-[0.12em] text-gray-500 uppercase dark:text-gray-400">
           {#if feed.nowPlaying}
-            <span class="size-2 shrink-0 rounded-full bg-indigo-500" aria-hidden="true"></span>
+            <span class="mr-1.5 inline-block size-2 rounded-full bg-indigo-500" aria-hidden="true"></span>
+            Now listening
+          {:else}
+            Last listened
+            {#if featured.playedAt}
+              <span class="px-1 leading-none" aria-hidden="true">-</span>
+              <time datetime={new Date(featured.playedAt).toISOString()}>
+                {relativeTime(featured.playedAt, now)}
+              </time>
+            {/if}
           {/if}
-          {feed.nowPlaying ? "Now listening" : "Last listened"}
         </p>
-        <h2 class="track-name mt-2 leading-[1.2]">{featured.name}</h2>
-        <p class="artist track-name mt-[7px] text-base leading-normal text-gray-500 dark:text-gray-400">
+        <h2 class="track-name leading-tight">
+          <a
+            class="text-link"
+            href={featured.url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            [{featured.name}]
+          </a>
+        </h2>
+        <p class="featured-artist artist track-name text-base leading-tight text-gray-500 dark:text-gray-400">
           {featured.artist}
           {#if featured.album}
-            <span class="px-1.5" aria-hidden="true">·</span>
+            <span class="px-1.5 leading-tight" aria-hidden="true">-</span>
             {featured.album}
           {/if}
         </p>
-        {#if !feed.nowPlaying && featured.playedAt}
-          <time
-            class="mt-1.5 block text-sm leading-normal text-gray-500 dark:text-gray-400"
-            datetime={new Date(featured.playedAt).toISOString()}
-          >
-            {relativeTime(featured.playedAt, now)}
-          </time>
-        {/if}
-        <!-- <a -->
-        <!--   class="text-link mt-2.5 inline-block" -->
-        <!--   href={featured.url} -->
-        <!--   target="_blank" -->
-        <!--   rel="noopener noreferrer" -->
-        <!-- > -->
-        <!--   [View on Last.fm] -->
-        <!-- </a> -->
       </div>
     </section>
   {:else if !feed.message}
@@ -197,13 +189,26 @@
 
 <style>
   .music-page {
-    --featured-cover-size: 96px;
+    --featured-cover-size: 80px;
     --recent-cover-size: 36px;
   }
 
   .featured-cover {
     width: var(--featured-cover-size);
     flex-basis: var(--featured-cover-size);
+  }
+
+  .featured-details {
+    min-height: var(--featured-cover-size);
+  }
+
+  /* Trim the space around the glyphs so the text lines up with the cover edges. */
+  .featured-label {
+    text-box: trim-start cap alphabetic;
+  }
+
+  .featured-artist {
+    text-box: trim-end cap alphabetic;
   }
 
   .recent-track {
@@ -221,7 +226,7 @@
 
   @media (max-width: 480px) {
     .music-page {
-      --featured-cover-size: 80px;
+      --featured-cover-size: 72px;
       --recent-cover-size: 32px;
     }
 
