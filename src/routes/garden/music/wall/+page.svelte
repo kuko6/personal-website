@@ -3,6 +3,7 @@
   import AlbumCover from "../../../../components/AlbumCover.svelte";
   import {
     appendTracks,
+    playKey,
     relativeTime,
     trackId,
     type MusicFeed,
@@ -22,6 +23,10 @@
   let duplicateBatches = $state(0);
   let sentinel = $state<HTMLDivElement>();
   let now = $state(Date.now());
+  // A song can have several tiles, so only highlight its most recent one.
+  const playingIndex = $derived(
+    tracks.findIndex((track) => trackId(track) === playingId),
+  );
   let disposed = false;
   let request: AbortController | null = null;
   let refreshRequest: AbortController | null = null;
@@ -121,8 +126,8 @@
 </svelte:head>
 
 <div class="song-wall" aria-label="Songs, most recently listened first">
-  {#each tracks as track, index (trackId(track))}
-    {@const playing = trackId(track) === playingId}
+  {#each tracks as track, index (playKey(track))}
+    {@const playing = index === playingIndex}
     <a
       class="song"
       class:is-playing={playing}

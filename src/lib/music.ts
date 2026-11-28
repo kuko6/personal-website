@@ -27,24 +27,29 @@ export function trackId(track: Pick<MusicTrack, "artist" | "name">): string {
     .join("\u0000");
 }
 
-// Keeps the first (most recent) play of each song, filling gaps from older plays.
-export function uniqueTracks(tracks: MusicTrack[]): MusicTrack[] {
-  const unique = new Map<string, MusicTrack>();
+// Key for a tile. A song can have several, so the play time tells them apart.
+export function playKey(track: MusicTrack): string {
+  return `${trackId(track)}\u0000${track.playedAt ?? "now"}`;
+}
+
+// Merges back-to-back plays of a song into the most recent one, filling gaps from
+// the older plays.
+export function mergeRepeats(tracks: MusicTrack[]): MusicTrack[] {
+  const merged: MusicTrack[] = [];
   for (const track of tracks) {
-    const id = trackId(track);
-    const previous = unique.get(id);
-    if (!previous) {
-      unique.set(id, { ...track });
-    } else {
+    const previous = merged.at(-1);
+    if (previous && trackId(previous) === trackId(track)) {
       previous.image ||= track.image;
       previous.playedAt ??= track.playedAt;
+    } else {
+      merged.push({ ...track });
     }
   }
-  return [...unique.values()];
+  return merged;
 }
 
 export function appendTracks(current: MusicTrack[], older: MusicTrack[]): MusicTrack[] {
-  return uniqueTracks([...current, ...older]);
+  return mergeRepeats([...current, ...older]);
 }
 
 export function relativeTime(playedAt: number | null, now = Date.now()): string {

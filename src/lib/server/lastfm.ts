@@ -1,4 +1,4 @@
-import { uniqueTracks, type MusicFeed, type MusicTrack } from "../music";
+import { mergeRepeats, type MusicFeed, type MusicTrack } from "../music";
 
 export interface MusicConfig {
   username: string;
@@ -154,10 +154,12 @@ export async function musicFeed(
     page === 1 ? recentPage(fetcher, config, 1) : Promise.resolve(null),
   ]);
   const nowPlaying = current?.tracks.find((track) => track.isPlaying) ?? null;
-  const wallTracks = uniqueTracks([
+  const plays = mergeRepeats([
     ...(nowPlaying ? [nowPlaying] : []),
     ...history.tracks.filter((track) => !track.isPlaying),
-  ]).filter((track) => track.image);
+  ]);
+  // Merge again, as dropping songs without art can make repeats adjacent.
+  const wallTracks = mergeRepeats(plays.filter((track) => track.image));
   return { ...base,
     nowPlaying,
     wallTracks,
