@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy } from "svelte";
-  import { getChickenEasterEgg } from "../chickenEasterEgg.svelte.js";
+  import { getChickenEasterEgg } from "../../chickenEasterEgg.svelte.js";
 
   const {
     state: chicken,
@@ -109,7 +109,9 @@
   <title>Projects | jpovinec.me</title>
 </svelte:head>
 <div class="space-y-5">
-  <h1><span class="rotated-underline">Projects</span></h1>
+  <h1>
+    <span class="rotated-underline" style="--underline-angle: 1deg; --underline-offset: -8px">Projects</span>
+  </h1>
   <div class="flex flex-col gap-3">
     <ul class="list-disc mx-6 space-y-2">
       {#each project as p}
@@ -125,7 +127,7 @@
               >
                 <a
                   bind:this={chickenElements.link}
-                  class="project text-indigo-500 dark:text-indigo-400"
+                  class="text-link"
                   href={p.ref}
                 >
                   [{p.name}]
@@ -146,7 +148,7 @@
                 {/if}
               </span>
             {:else}
-              <a class="project text-indigo-500 dark:text-indigo-400" href={p.ref}>
+              <a class="text-link" href={p.ref}>
                 [{p.name}]
               </a>
             {/if}
@@ -162,21 +164,3 @@
   </div>
 </div>
 
-<style>
-  @reference "../../app.css";
-
-  .project:hover {
-    @apply bg-indigo-500 text-white;
-  }
-
-  .rotated-underline {
-    @apply relative;
-  }
-
-  .rotated-underline::after {
-    @apply absolute left-0 bottom-[-8px] w-full h-[6px] bg-current text-indigo-400;
-    content: "";
-    transform: rotate(1deg);
-    transform-origin: right bottom;
-  }
-</style>

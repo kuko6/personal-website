@@ -44,7 +44,7 @@
 }
 
 @layer components {
-  /* The inline-link treatment used on Projects. */
+  /* The [bracketed] inline link used across the site. */
   .text-link {
     @apply font-plex text-indigo-500 dark:text-indigo-400;
     text-decoration: none;
@@ -58,5 +58,23 @@
   .text-link:focus-visible {
     outline: 2px solid var(--color-indigo-500);
     outline-offset: 4px;
+  }
+
+  /* A hand-drawn underline for page titles. Pages can tilt and shift it with
+     --underline-angle and --underline-offset. */
+  .rotated-underline {
+    position: relative;
+  }
+
+  .rotated-underline::after {
+    position: absolute;
+    left: 0;
+    bottom: var(--underline-offset, -4px);
+    width: 100%;
+    height: 6px;
+    background: var(--color-indigo-400);
+    content: "";
+    transform: rotate(var(--underline-angle, -1deg));
+    transform-origin: right bottom;
   }
 }

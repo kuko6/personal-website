@@ -1,50 +1,32 @@
 <script lang="ts">
-  import { onMount, untrack } from "svelte";
-  import AlbumCover from "../../../components/AlbumCover.svelte";
-  import Breadcrumb from "../../../components/Breadcrumb.svelte";
-  import { relativeTime, type MusicFeed } from "$lib/music";
+  import { onMount } from "svelte";
+  import AlbumCover from "../../../../components/AlbumCover.svelte";
+  import Breadcrumb from "../../../../components/Breadcrumb.svelte";
+  import {
+    fetchMusic,
+    playKey,
+    relativeTime,
+    type MusicOverview,
+  } from "$lib/music";
   import type { PageData } from "./$types";
 
   let { data }: { data: PageData } = $props();
-  let feed = $state(untrack(() => data.feed));
+  let music = $derived(data.music);
+  // Kept through a failed refresh, so the page doesn't empty out.
+  let overview = $derived(
+    data.music.status === "ready" ? data.music.value : null,
+  );
+  const featured = $derived(overview?.featured ?? null);
   let now = $state(Date.now());
   let refreshing = $state(false);
-  let controller: AbortController | null = null;
-  let disposed = false;
-
-  $effect(() => {
-    feed = data.feed;
-  });
-  const featured = $derived(feed.nowPlaying ?? feed.recentTracks[0] ?? null);
-  const recent = $derived(
-    feed.nowPlaying
-      ? feed.recentTracks.slice(0, 5)
-      : feed.recentTracks.slice(1, 6),
-  );
 
   async function refresh() {
     if (refreshing) return;
     refreshing = true;
-    controller = new AbortController();
-    try {
-      const response = await fetch("/api/music?view=overview", {
-        signal: controller.signal,
-      });
-      const result = await response.json();
-      if (disposed) return;
-      if (!response.ok) throw new Error(result.message);
-      feed = result as MusicFeed;
-      now = Date.now();
-    } catch {
-      if (!disposed)
-        feed = {
-          ...feed,
-          nowPlaying: null,
-          message: "Listening updates are temporarily unavailable.",
-        };
-    } finally {
-      if (!disposed) refreshing = false;
-    }
+    music = await fetchMusic<MusicOverview>("/api/music/overview");
+    if (music.status === "ready") overview = music.value;
+    now = Date.now();
+    refreshing = false;
   }
 
   onMount(() => {
@@ -52,11 +34,7 @@
       now = Date.now();
       if (document.visibilityState === "visible") void refresh();
     }, 60_000);
-    return () => {
-      disposed = true;
-      window.clearInterval(timer);
-      controller?.abort();
-    };
+    return () => window.clearInterval(timer);
   });
 </script>
 
@@ -73,10 +51,9 @@
     <Breadcrumb parent={{ href: "/garden", label: "Garden" }} current="Music" />
     <a class="text-link" href="/garden/music/wall">[Musicwall]</a>
   </div>
-  <!-- <p class="mt-5 text-gray-500 dark:text-gray-400">A little corner for what I'm listening to.</p> -->
-  {#if feed.message}
+  {#if music.status === "error"}
     <p class="mt-5 leading-[1.75] text-gray-500 dark:text-gray-400" role="status">
-      {feed.message}
+      {music.message}
       <button
         class="text-link disabled:cursor-wait disabled:opacity-60"
         onclick={refresh}
@@ -90,11 +67,9 @@
   {#if featured}
     <section
       class="mt-5 flex items-start gap-4"
-      aria-label={feed.nowPlaying ? "Now listening" : "Last listened"}
+      aria-label={featured.isPlaying ? "Now listening" : "Last listened"}
     >
-      <div
-        class="featured-cover aspect-square shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-500"
-       >
+      <div class="featured-cover aspect-square shrink-0">
         <AlbumCover
           image={featured.image}
           alt={`${featured.album || featured.name} cover`}
@@ -103,7 +78,7 @@
       </div>
       <div class="featured-details py-0.5 flex min-w-0 flex-col justify-between gap-1">
         <p class="featured-label text-[11px] leading-none tracking-[0.12em] text-gray-500 uppercase dark:text-gray-400">
-          {#if feed.nowPlaying}
+          {#if featured.isPlaying}
             <span class="mr-1.5 inline-block size-2 rounded-full bg-indigo-500" aria-hidden="true"></span>
             Now listening
           {:else}
@@ -135,19 +110,19 @@
         </p>
       </div>
     </section>
-  {:else if !feed.message}
+  {:else if music.status !== "error"}
     <p class="mt-5 text-gray-500 dark:text-gray-400">
-      {feed.source === "unconfigured"
+      {music.status === "unconfigured"
         ? "Listening history will be here soon."
         : "No listening history yet."}
     </p>
   {/if}
 
-  {#if recent.length}
+  {#if overview?.recent.length}
     <section class="mt-5" aria-labelledby="recent-heading">
       <h2 id="recent-heading">Recently played</h2>
       <ul class="mt-3 list-none p-0">
-        {#each recent as track, index (`${track.artist}:${track.name}:${track.playedAt}:${index}`)}
+        {#each overview.recent as track (playKey(track))}
           <li class="recent-track grid items-center gap-x-3 border-t border-gray-200 py-1 first:border-t-0 dark:border-stone-700">
             <div class="recent-cover">
               <AlbumCover image={track.image} alt="" />
@@ -179,7 +154,7 @@
 
       <a
         class="text-link mt-5 inline-block"
-        href={feed.profileUrl}
+        href={overview.profileUrl}
         target="_blank"
         rel="noopener noreferrer">[More on Last.fm]</a
       >

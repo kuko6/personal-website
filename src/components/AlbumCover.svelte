@@ -4,15 +4,12 @@
     alt?: string;
     loading?: "eager" | "lazy";
   } = $props();
-  let failed = $state(false);
-
-  $effect(() => {
-    if (image !== undefined) failed = false;
-  });
+  // Remembering which image failed lets a new image try again.
+  let failedImage = $state("");
 </script>
 
-{#if image && !failed}
-  <img class="cover" src={image} {alt} {loading} decoding="async" onerror={() => failed = true} />
+{#if image && image !== failedImage}
+  <img class="cover" src={image} {alt} {loading} decoding="async" onerror={() => (failedImage = image)} />
 {:else}
   <div class="missing-cover" role="img" aria-label={alt || "Album artwork unavailable"}>
     <span>Artwork unavailable</span>

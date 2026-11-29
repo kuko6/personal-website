@@ -1,4 +1,4 @@
-export type MusicSource = "lastfm" | "unconfigured";
+export const MUSIC_UNAVAILABLE = "Listening history is temporarily unavailable.";
 
 export interface MusicTrack {
   name: string;
@@ -10,15 +10,32 @@ export interface MusicTrack {
   isPlaying: boolean;
 }
 
-export interface MusicFeed {
-  username: string;
+export interface MusicOverview {
   profileUrl: string;
-  source: MusicSource;
+  // The song playing now, or else the last one played.
+  featured: MusicTrack | null;
+  recent: MusicTrack[];
+}
+
+export interface WallPage {
   nowPlaying: MusicTrack | null;
-  recentTracks: MusicTrack[];
-  wallTracks: MusicTrack[];
+  tracks: MusicTrack[];
   nextCursor: string | null;
-  message?: string;
+}
+
+export type MusicState<T> =
+  | { status: "ready"; value: T }
+  | { status: "unconfigured" }
+  | { status: "error"; message: string };
+
+export async function fetchMusic<T>(path: string): Promise<MusicState<T>> {
+  try {
+    const response = await fetch(path);
+    if (response.ok) return await response.json();
+  } catch {
+    // Offline or interrupted: report it like any other failure.
+  }
+  return { status: "error", message: MUSIC_UNAVAILABLE };
 }
 
 export function trackId(track: Pick<MusicTrack, "artist" | "name">): string {
@@ -46,10 +63,6 @@ export function mergeRepeats(tracks: MusicTrack[]): MusicTrack[] {
     }
   }
   return merged;
-}
-
-export function appendTracks(current: MusicTrack[], older: MusicTrack[]): MusicTrack[] {
-  return mergeRepeats([...current, ...older]);
 }
 
 export function relativeTime(playedAt: number | null, now = Date.now()): string {

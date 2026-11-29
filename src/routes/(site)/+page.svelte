@@ -1,7 +1,3 @@
-<script>
-  import "../app.css";
-</script>
-
 <svelte:head>
   <title>jpovinec.me</title>
 </svelte:head>
@@ -9,7 +5,7 @@
 <div class="space-y-6">
   <div class="space-y-3">
     <h1>
-      Hi, I'm <span class="rotated-underline">Jakub</span> 👋
+      Hi, I'm <span class="rotated-underline" style="--underline-angle: -2deg; --underline-offset: -2px">Jakub</span> 👋
     </h1>
     <p class="leading-7">a software engineer from Bratislava, Slovakia.</p>
   </div>
@@ -31,19 +27,19 @@
         You can find me on:
         <a
           href="https://github.com/kuko6"
-          class="link text-indigo-500 dark:text-indigo-400">[GitHub]</a
+          class="text-link">[GitHub]</a
         >
         <a
           href="https://mas.to/@kuko6"
-          class="link text-indigo-500 dark:text-indigo-400">[Mastodon]</a
+          class="text-link">[Mastodon]</a
         >
         <!-- <a -->
         <!--   href="https://bsky.app/profile/kuko6.bsky.social" -->
-        <!--   class="link text-indigo-500 dark:text-indigo-400">[Bluesky]</a -->
+        <!--   class="text-link">[Bluesky]</a -->
         <!-- > -->
         <a
           href="https://www.linkedin.com/in/jakub-povinec/"
-          class="link text-indigo-500 dark:text-indigo-400">[LinkedIn]</a
+          class="text-link">[LinkedIn]</a
         >
       </p>
     </div>
@@ -53,7 +49,7 @@
     <ul class="list-disc mx-6">
       <li class="pb-1">
         <a
-          class="link text-indigo-500 dark:text-indigo-400"
+          class="text-link"
           href="https://www.github.com/kuko6/click-correction"
         >
           [Click Correction]
@@ -65,7 +61,7 @@
       </li>
       <li>
         <a
-          class="link text-indigo-500 dark:text-indigo-400"
+          class="text-link"
           href="https://www.github.com/kuko6/style-transfer"
         >
           [Style Transfer]
@@ -79,25 +75,3 @@
   </div>
 </div>
 
-<style>
-  @reference "../app.css";
-
-  .link {
-    /* @apply text-indigo-500 dark:bg-indigo-400; */
-  }
-
-  .link:hover {
-    @apply bg-indigo-500 text-white;
-  }
-
-  .rotated-underline {
-    @apply relative;
-  }
-
-  .rotated-underline::after {
-    @apply absolute left-0 bottom-[-2px] w-full h-[6px] bg-current text-indigo-400;
-    content: "";
-    transform: rotate(-2deg);
-    transform-origin: right bottom;
-  }
-</style>

@@ -1,0 +1,21 @@
+<svelte:head>
+  <title>Garden | jpovinec.me</title>
+</svelte:head>
+<!--
+  Notes
+    - make a md preprocessor
+  Favourite things
+    - films, music, whatever
+-->
+<div class="space-y-5">
+  <h1><span class="rotated-underline">Garden</span></h1>
+  <div class="space-y-3">
+    <p class="leading-7">A collection of notes, interests, and other things 🪴.</p>
+    <ul class="list-disc mx-6">
+      <li>
+        <a class="text-link" href="/garden/music">[Music]</a>
+        <span>- what I've been listening to. </span>
+      </li>
+    </ul>
+  </div>
+</div>
