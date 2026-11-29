@@ -1,5 +1,5 @@
-import { overview } from "$lib/server/lastfm";
-import { loadMusic } from "$lib/server/music";
+import { overview } from "#lib/server/lastfm.ts";
+import { loadMusic } from "#lib/server/music.ts";
 import type { PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ fetch }) => ({

@@ -1,5 +1,5 @@
-import { wallPage } from "$lib/server/lastfm";
-import { musicResponse } from "$lib/server/music";
+import { wallPage } from "#lib/server/lastfm.ts";
+import { musicResponse } from "#lib/server/music.ts";
 import type { RequestHandler } from "./$types";
 
 export const GET: RequestHandler = ({ fetch, url }) =>

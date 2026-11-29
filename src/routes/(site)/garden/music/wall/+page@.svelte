@@ -13,7 +13,7 @@
     trackId,
     type MusicOverview,
     type WallPage,
-  } from "$lib/music";
+  } from "#lib/music.ts";
   import type { PageData } from "./$types";
 
   let { data }: { data: PageData } = $props();
