@@ -25,6 +25,20 @@
 
   const project: Project[] = [
     {
+      name: "Outliner",
+      description: `A desktop app for outlining and measuring organoids, spheroids and other objects in microscopy images.`,
+      ref: "https://github.com/kuko6/outliner",
+      used_tech: ["Electron", "React", "TypeScript", "deck.gl"],
+      open_source: true,
+    },
+    {
+      name: "Microscopy Image Viewer",
+      description: `A desktop app for viewing, annotating and segmenting large microscopy images.`,
+      ref: "https://github.com/kuko6/wsi-viewer",
+      used_tech: ["Electron", "React", "TypeScript", "Viv", "Python", "OpenSlide"],
+      open_source: true,
+    },
+    {
       name: "ChickenRun",
       description: `A simple multiplayer game where up to 6 players race as chickens.`,
       ref: "https://github.com/kuko6/chickens",
@@ -163,4 +177,3 @@
     </ul>
   </div>
 </div>
-

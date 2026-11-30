@@ -22,7 +22,7 @@
         Outside of coding, I like visiting art galleries, playing tennis,
         skiing, and hiking.
       </p>
-      <br />
+      <!-- <br /> -->
       <p class="leading-7">
         You can find me on:
         <a
@@ -48,10 +48,15 @@
     <h2 class="">Featured Projects</h2>
     <ul class="list-disc mx-6">
       <li class="pb-1">
-        <a
-          class="text-link"
-          href="https://www.github.com/kuko6/click-correction"
-        >
+        <a class="text-link" href="https://www.github.com/kuko6/outliner">
+          [Outliner]
+        </a>
+        <span>
+          - An Electron app for outlining and measuring objects in microscopy images.
+        </span>
+      </li>
+      <li>
+        <a class="text-link" href="https://www.github.com/kuko6/click-correction">
           [Click Correction]
         </a>
         <span>
@@ -74,4 +79,3 @@
     </ul>
   </div>
 </div>
-
