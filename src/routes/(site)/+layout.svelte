@@ -32,7 +32,7 @@
   const winterMonths = new Set([11, 0, 1]);
   const season =
     winterMonths.has(today.getMonth())
-      ? { emoji: "☃️", effect: snow, startsOn: true }
+      ? { emoji: "☃️", effect: snow, startsOn: false }
       : { emoji: "🎉", effect: party, startsOn: false };
 
   let effectOn = $state(season.startsOn);
