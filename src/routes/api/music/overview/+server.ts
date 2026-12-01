@@ -1,5 +1,4 @@
-import { overview } from "#lib/server/lastfm.ts";
-import { musicResponse } from "#lib/server/music.ts";
+import { musicResponse, overview } from "#lib/server/music.ts";
 import type { RequestHandler } from "./$types";
 
-export const GET: RequestHandler = ({ fetch }) => musicResponse((config) => overview(fetch, config));
+export const GET: RequestHandler = async () => musicResponse(await overview());

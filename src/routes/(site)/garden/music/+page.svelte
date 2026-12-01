@@ -4,27 +4,27 @@
   import Breadcrumb from "../../../../components/Breadcrumb.svelte";
   import {
     fetchMusic,
+    MUSIC_UNAVAILABLE,
     playKey,
     relativeTime,
-    type MusicOverview,
+    type MusicTrack,
   } from "#lib/music.ts";
   import type { PageData } from "./$types";
 
   let { data }: { data: PageData } = $props();
   let music = $derived(data.music);
   // Kept through a failed refresh, so the page doesn't empty out.
-  let overview = $derived(
-    data.music.status === "ready" ? data.music.value : null,
-  );
-  const featured = $derived(overview?.featured ?? null);
+  let tracks = $derived(data.music.status === "ready" ? data.music.value : []);
+  const featured = $derived(tracks.at(0));
+  const recent = $derived(tracks.slice(1));
   let now = $state(Date.now());
   let refreshing = $state(false);
 
   async function refresh() {
     if (refreshing) return;
     refreshing = true;
-    music = await fetchMusic<MusicOverview>("/api/music/overview");
-    if (music.status === "ready") overview = music.value;
+    music = await fetchMusic<MusicTrack[]>("/api/music/overview");
+    if (music.status === "ready") tracks = music.value;
     now = Date.now();
     refreshing = false;
   }
@@ -53,7 +53,7 @@
   </div>
   {#if music.status === "error"}
     <p class="mt-5 leading-[1.75] text-gray-500 dark:text-gray-400" role="status">
-      {music.message}
+      {MUSIC_UNAVAILABLE}
       <button
         class="text-link disabled:cursor-wait disabled:opacity-60"
         onclick={refresh}
@@ -67,7 +67,7 @@
   {#if featured}
     <section
       class="mt-5 flex items-start gap-4"
-      aria-label={featured.isPlaying ? "Now listening" : "Last listened"}
+      aria-label={featured.playedAt === null ? "Now listening" : "Last listened"}
     >
       <div class="featured-cover aspect-square shrink-0">
         <AlbumCover
@@ -78,17 +78,15 @@
       </div>
       <div class="featured-details py-0.5 flex min-w-0 flex-col justify-between gap-1">
         <p class="featured-label text-[11px] leading-none tracking-[0.12em] text-gray-500 uppercase dark:text-gray-400">
-          {#if featured.isPlaying}
+          {#if featured.playedAt === null}
             <span class="mr-1.5 inline-block size-2 rounded-full bg-indigo-500" aria-hidden="true"></span>
             Now listening
           {:else}
             Last listened
-            {#if featured.playedAt}
-              <span class="px-1 leading-none" aria-hidden="true">-</span>
-              <time datetime={new Date(featured.playedAt).toISOString()}>
-                {relativeTime(featured.playedAt, now)}
-              </time>
-            {/if}
+            <span class="px-1 leading-none" aria-hidden="true">-</span>
+            <time datetime={new Date(featured.playedAt).toISOString()}>
+              {relativeTime(featured.playedAt, now)}
+            </time>
           {/if}
         </p>
         <h2 class="track-name leading-tight">
@@ -118,11 +116,11 @@
     </p>
   {/if}
 
-  {#if overview?.recent.length}
+  {#if recent.length}
     <section class="mt-5" aria-labelledby="recent-heading">
       <h2 id="recent-heading">Recently played</h2>
       <ul class="mt-3 list-none p-0">
-        {#each overview.recent as track (playKey(track))}
+        {#each recent as track (playKey(track))}
           <li class="recent-track grid items-center gap-x-3 border-t border-gray-200 py-1 first:border-t-0 dark:border-stone-700">
             <div class="recent-cover">
               <AlbumCover image={track.image} alt="" />
@@ -154,9 +152,9 @@
 
       <a
         class="text-link mt-5 inline-block"
-        href={overview.profileUrl}
+        href="https://www.last.fm/user/kuko6"
         target="_blank"
-        rel="noopener noreferrer">[More on Last.fm]</a
+        rel="noopener noreferrer">[More on my Last.fm]</a
       >
     </section>
   {/if}

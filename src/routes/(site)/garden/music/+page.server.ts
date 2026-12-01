@@ -1,7 +1,4 @@
-import { overview } from "#lib/server/lastfm.ts";
-import { loadMusic } from "#lib/server/music.ts";
+import { overview } from "#lib/server/music.ts";
 import type { PageServerLoad } from "./$types";
 
-export const load: PageServerLoad = async ({ fetch }) => ({
-  music: await loadMusic((config) => overview(fetch, config)),
-});
+export const load: PageServerLoad = async () => ({ music: await overview() });
