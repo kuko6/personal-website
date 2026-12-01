@@ -1,30 +1,60 @@
 <script lang="ts">
-  import type { Snippet } from "svelte";
+  import type { ComponentProps, Snippet } from "svelte";
   import Navigation from "../../components/Navigation.svelte";
   import { Confetti } from "svelte-confetti";
 
   let { children }: { children: Snippet } = $props();
 
-  const currentDate = new Date();
-  const bdayDate = new Date(currentDate.getFullYear(), 9, 27);
+  type Effect = ComponentProps<typeof Confetti>;
 
-  let confetti = $state(false);
-  function enableConfetti() {
-    confetti = !confetti;
+  const party: Effect = {
+    x: [-5, 5],
+    y: [0, 0.1],
+    delay: [0, 10000],
+    duration: 6800,
+    amount: 310,
+    iterationCount: "infinite",
+    fallDistance: "120vh",
+  };
+  const birthday: Effect = { ...party, iterationCount: 2 };
+  const snow: Effect = {
+    ...party,
+    rounded: true,
+    duration: 9000,
+    colorArray: ["#b9ecff", "#9ae4ff", "#e3f7ff"],
+    amount: 100,
+    fallDistance: "100vh",
+  };
+
+  const today = new Date();
+  const isBirthday = today.getMonth() === 9 && today.getDate() === 27;
+  // In December the effect is snow, and it starts switched on
+  const season =
+    today.getMonth() === 11
+      ? { emoji: "☃️", effect: snow, startsOn: true }
+      : { emoji: "🎉", effect: party, startsOn: false };
+
+  let effectOn = $state(season.startsOn);
+  let revealed = $state(false);
+  const showButton = $derived(effectOn || revealed);
+  const effect = $derived(
+    effectOn ? season.effect : isBirthday ? birthday : null,
+  );
+
+  function toggleEffect() {
+    effectOn = !effectOn;
+    // Keep the button under the cursor until the pointer leaves
+    revealed = true;
   }
 
-  let isVisible = $state(true);
-  let isHovering = false;
+  let revealTimeout: ReturnType<typeof setTimeout> | undefined;
   function handleMouseEnter() {
-    isHovering = true;
-    setTimeout(() => {
-      if (isHovering) isVisible = false;
-    }, 2500);
+    revealTimeout = setTimeout(() => (revealed = true), 2500);
   }
 
   function handleMouseLeave() {
-    isHovering = false;
-    if (!confetti) isVisible = true;
+    clearTimeout(revealTimeout);
+    revealed = false;
   }
 </script>
 
@@ -34,47 +64,12 @@
   </header>
 
   <main class="grow pt-4 md:pt-8">
-    {#if confetti}
-      <div class="confetti">
-        <Confetti
-          disableForReducedMotion
-          x={[-5, 5]}
-          y={[0, 0.1]}
-          delay={[0, 10000]}
-          duration={6800}
-          amount={310}
-          iterationCount="infinite"
-          fallDistance="120vh"
-        />
-      </div>
-    {:else if new Date().getMonth() === 11}
-      <div class="confetti">
-        <Confetti
-          rounded
-          disableForReducedMotion
-          x={[-5, 5]}
-          y={[0, 0.1]}
-          delay={[0, 10000]}
-          duration={9000}
-          colorArray={["#b9ecff", "#9ae4ff", "#e3f7ff"]}
-          amount={100}
-          iterationCount="infinite"
-          fallDistance="100vh"
-        />
-      </div>
-    {:else if currentDate.toDateString() === bdayDate.toDateString()}
-      <div class="confetti">
-        <Confetti
-          disableForReducedMotion
-          x={[-5, 5]}
-          y={[0, 0.1]}
-          delay={[0, 10000]}
-          duration={6800}
-          amount={310}
-          iterationCount={2}
-          fallDistance="120vh"
-        />
-      </div>
+    {#if effect}
+      {#key effect}
+        <div class="confetti">
+          <Confetti {...effect} disableForReducedMotion />
+        </div>
+      {/key}
     {/if}
     {@render children()}
   </main>
@@ -94,16 +89,16 @@
       </a>
 
       <div class="pl-1 text-sm flex items-center h-5">
-        {#if isVisible}
-          <span>2026</span>
-        {:else}
+        {#if showButton}
           <button
-            class={confetti ? "animate-wiggle" : ""}
-            onclick={enableConfetti}
+            class={effectOn ? "motion-safe:animate-wiggle" : ""}
+            onclick={toggleEffect}
             style="line-height: 1;"
           >
-            🎉
+            {season.emoji}
           </button>
+        {:else}
+          <span>{today.getFullYear()}</span>
         {/if}
       </div>
     </div>
