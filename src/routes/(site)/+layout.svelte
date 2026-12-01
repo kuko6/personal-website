@@ -28,9 +28,10 @@
 
   const today = new Date();
   const isBirthday = today.getMonth() === 9 && today.getDate() === 27;
-  // In December the effect is snow, and it starts switched on
+  // in winter months the effect is snow, and it starts switched on
+  const winterMonths = new Set([11, 0, 1]);
   const season =
-    today.getMonth() === 11
+    winterMonths.has(today.getMonth())
       ? { emoji: "☃️", effect: snow, startsOn: true }
       : { emoji: "🎉", effect: party, startsOn: false };
 

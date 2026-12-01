@@ -26,21 +26,35 @@
   const project: Project[] = [
     {
       name: "Outliner",
-      description: `A desktop app for outlining and measuring organoids, spheroids and other objects in microscopy images.`,
+      description: `A desktop app for outlining and measuring organoids, spheroids and other objects in multichannel
+      microscopy images. Objects can be outlined by hand, with a few clicks using a segmentation model, or automatically
+      across all images.`,
       ref: "https://github.com/kuko6/outliner",
       used_tech: ["Electron", "React", "TypeScript", "deck.gl"],
       open_source: true,
     },
     {
       name: "Microscopy Image Viewer",
-      description: `A desktop app for viewing, annotating and segmenting large microscopy images.`,
+      description: `A desktop app for viewing, annotating and segmenting large microscopy images, both brightfield and
+      multichannel fluorescence. It supports a range of image formats, side-by-side comparison of multiple images,
+      and segmentation of nuclei.`,
       ref: "https://github.com/kuko6/wsi-viewer",
       used_tech: ["Electron", "React", "TypeScript", "Viv", "Python", "OpenSlide"],
       open_source: true,
     },
     {
+      name: "TMA-Analysis",
+      description: `A pipeline for processing tissue microarrays (TMAs) imaged with immunofluorescence,
+      IHC and H&E. It extracts individual cores, aligns the matching modalities, cleans up the
+      fluorescence signal, segments cells and measures marker intensities.`,
+      ref: "javascript:void(0)",
+      used_tech: ["Python", "StarDist"],
+      open_source: false,
+    },
+    {
       name: "ChickenRun",
-      description: `A simple multiplayer game where up to 6 players race as chickens.`,
+      description: `A simple multiplayer game where up to 6 players race as chickens, jumping and gliding over
+      obstacles. Players can also chat and cluck at each other along the way.`,
       ref: "https://github.com/kuko6/chickens",
       used_tech: ["Deno", "JavaScript", "WebSockets", "Docker"],
       open_source: true,
@@ -48,7 +62,7 @@
     {
       name: "Simple Pixelart Filter",
       description:
-        "An app that allows you to pixelate images, quantize colors and display color palettes.",
+        "A Gradio app that allows you to pixelate images, quantize colors and display color palettes.",
       ref: "https://github.com/kuko6/pixel-filter",
       used_tech: ["Python", "OpenCV", "Gradio"],
       open_source: true,
