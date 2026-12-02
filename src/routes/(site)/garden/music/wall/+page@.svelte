@@ -10,9 +10,8 @@
     MUSIC_UNAVAILABLE,
     playKey,
     relativeTime,
-    trackId,
-    type MusicOverview,
-    type WallPage,
+    withNewest,
+    type MusicPage,
   } from "#lib/music.ts";
   import type { PageData } from "./$types";
 
@@ -21,38 +20,35 @@
     data.music.status === "ready" ? data.music.value : null,
   );
   let tracks = $derived(initial?.tracks ?? []);
+  const tiles = $derived(mergeRepeats(tracks));
   let nextCursor = $derived(initial?.nextCursor ?? null);
-  let playingId = $derived(
-    initial?.nowPlaying ? trackId(initial.nowPlaying) : null,
-  );
-  let error = $derived(data.music.status === "error" ? data.music.message : "");
+  let failed = $derived(data.music.status === "error");
   let loading = $state(false);
   let nearBottom = $state(false);
   let now = $state(Date.now());
-  // A song can have several tiles, so only highlight its most recent one.
-  const playingIndex = $derived(
-    tracks.findIndex((track) => trackId(track) === playingId),
-  );
+
+  // Only shown at the end of the wall, where the last song is the first one tracked.
+  const since = $derived(tracks.at(-1)?.playedAt);
+  const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "long" });
 
   async function loadMore() {
     if (loading || !nextCursor) return;
     loading = true;
-    error = "";
+    failed = false;
     const query = new URLSearchParams({ cursor: nextCursor });
-    const result = await fetchMusic<WallPage>(`/api/music/wall?${query}`);
+    const result = await fetchMusic<MusicPage>(`/api/music/wall?${query}`);
     if (result.status === "ready") {
-      tracks = mergeRepeats([...tracks, ...result.value.tracks]);
+      tracks = [...tracks, ...result.value.tracks];
       nextCursor = result.value.nextCursor;
     } else {
-      error = result.status === "error" ? result.message : MUSIC_UNAVAILABLE;
+      failed = true;
     }
     loading = false;
   }
 
-  async function refreshPlaying() {
-    const result = await fetchMusic<MusicOverview>("/api/music/overview");
-    const featured = result.status === "ready" ? result.value.featured : null;
-    playingId = featured?.isPlaying ? trackId(featured) : null;
+  async function refresh() {
+    const result = await fetchMusic<MusicPage>("/api/music/wall");
+    if (result.status === "ready") tracks = withNewest(result.value.tracks, tracks);
   }
 
   function watchBottom(node: HTMLElement) {
@@ -65,13 +61,13 @@
   }
 
   $effect(() => {
-    if (nearBottom && nextCursor && !loading && !error) void loadMore();
+    if (nearBottom && nextCursor && !loading && !failed) void loadMore();
   });
 
   onMount(() => {
     const timer = window.setInterval(() => {
       now = Date.now();
-      if (document.visibilityState === "visible") void refreshPlaying();
+      if (document.visibilityState === "visible") void refresh();
     }, 60_000);
     return () => window.clearInterval(timer);
   });
@@ -98,23 +94,22 @@
 
 <main>
   <div class="song-wall" aria-label="Songs, most recently listened first">
-    {#each tracks as track, index (playKey(track))}
-      {@const playing = index === playingIndex}
+    {#each tiles as track, index (playKey(track))}
+      {@const playing = track.playedAt === null}
+      {@const time = track.playedAt === null ? "Now listening" : relativeTime(track.playedAt, now)}
       <a
         class="song"
         class:is-playing={playing}
         href={track.url}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={`${track.name} by ${track.artist}${playing ? ", now listening" : `, ${relativeTime(track.playedAt, now)}`}`}
+        aria-label={`${track.name} by ${track.artist}, ${time}`}
       >
         <AlbumCover image={track.image} loading={index < 6 ? "eager" : "lazy"} />
         <div class="song-details" aria-hidden="true">
           <p class="song-name">{track.name}</p>
           <p class="song-artist">{track.artist}</p>
-          <p class="song-time">
-            {playing ? "Now listening" : relativeTime(track.playedAt, now)}
-          </p>
+          <p class="song-time">{time}</p>
         </div>
       </a>
     {/each}
@@ -126,8 +121,8 @@
     aria-live="polite"
     aria-busy={loading}
   >
-    {#if error}
-      <p>{error}</p>
+    {#if failed}
+      <p>{MUSIC_UNAVAILABLE}</p>
       {#if nextCursor}
         <button class="text-link" onclick={loadMore}>[Try again]</button>
       {:else}
@@ -140,7 +135,9 @@
     {:else if nextCursor}
       <button class="text-link" onclick={loadMore}>[Load older songs]</button>
     {:else if tracks.length}
-      <p>You've reached the beginning of this listening history.</p>
+      <p>
+        That's as far back as my listening history goes{#if since}, tracked since <time datetime={new Date(since).toISOString()}>{dateFormat.format(since)}</time>{/if}.
+      </p>
     {:else}
       <p>
         {data.music.status === "unconfigured"

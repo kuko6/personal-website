@@ -1,6 +1,5 @@
-import { wallPage } from "#lib/server/lastfm.ts";
-import { musicResponse } from "#lib/server/music.ts";
+import { musicResponse, wall } from "#lib/server/music.ts";
 import type { RequestHandler } from "./$types";
 
-export const GET: RequestHandler = ({ fetch, url }) =>
-  musicResponse((config) => wallPage(fetch, config, url.searchParams.get("cursor")));
+export const GET: RequestHandler = async ({ url }) =>
+  musicResponse(await wall(url.searchParams.get("cursor")));
