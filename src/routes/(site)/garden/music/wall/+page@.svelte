@@ -136,9 +136,7 @@
       <button class="text-link" onclick={loadMore}>[Load older songs]</button>
     {:else if tracks.length}
       <p>
-        That's as far back as my
-        <a class="text-link" href="https://open.spotify.com" target="_blank" rel="noopener noreferrer">[Spotify]</a>
-        history goes{#if since}, tracked since <time datetime={new Date(since).toISOString()}>{dateFormat.format(since)}</time>{/if}.
+        That's as far back as my listening history goes{#if since}, tracked since <time datetime={new Date(since).toISOString()}>{dateFormat.format(since)}</time>{/if}.
       </p>
     {:else}
       <p>
