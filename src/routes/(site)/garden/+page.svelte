@@ -18,7 +18,7 @@
       </li>
       <li>
         <a class="text-link" href="/garden/chickens">[Chickens]</a>
-        <span>- chickens</span>
+        <span>- a little chicken yard to keep on your second monitor.</span>
       </li>
     </ul>
   </div>
