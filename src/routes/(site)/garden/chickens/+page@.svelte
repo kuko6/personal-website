@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { runFarm, SKY_COLOR } from "#lib/chickens/farm.ts";
+  import { runFarm } from "#lib/chickens/farm.ts";
   import { openSound } from "#lib/chickens/sound.svelte.ts";
 
   let farm: HTMLElement;
@@ -54,12 +54,7 @@
 />
 <svelte:document bind:fullscreenElement />
 
-<main
-  class="chicken-farm"
-  class:resting
-  style:background={SKY_COLOR}
-  bind:this={farm}
->
+<main class="chicken-farm" class:resting bind:this={farm}>
   <!-- svelte-ignore a11y_no_interactive_element_to_noninteractive_role -->
   <canvas
     bind:this={canvas}
@@ -125,11 +120,11 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    color: var(--color-gray-700);
   }
-  /* The sky stays light in the dark theme. */
-  .text-link:not(:hover) {
+  /* Readable on every sky, from the day to the night. */
+  .controls .text-link:not(:hover) {
     color: var(--color-indigo-700);
+    background: rgb(255 254 251 / 85%);
   }
   .resting .controls:not(:has(:focus-visible)) {
     opacity: 0;
