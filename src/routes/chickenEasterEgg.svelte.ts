@@ -12,7 +12,7 @@ export function createChickenEasterEgg() {
 
   const state = $state({
     phase: "hidden" as ChickenState,
-    sprite: "/images/chicken.png",
+    sprite: "/images/chickens/chicken.png",
     position: { x: 0, y: 0 },
     facing: 1,
     moving: false,
@@ -54,7 +54,7 @@ export function createChickenEasterEgg() {
     if (state.phase !== "hidden") return;
     if (event instanceof PointerEvent && event.pointerType === "touch") return;
 
-    state.sprite = `/images/${Math.random() < 0.7 ? "chicken" : "imro"}.png`;
+    state.sprite = `/images/chickens/${Math.random() < 0.7 ? "chicken" : "rooster"}.png`;
     state.phase = "peeking";
   }
 

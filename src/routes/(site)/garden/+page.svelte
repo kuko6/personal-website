@@ -8,9 +8,9 @@
     - films, music, whatever
 -->
 <div class="space-y-5">
-  <h1><span class="rotated-underline">Garden</span></h1>
+  <h1><span class="rotated-underline">Garden</span>🪴</h1>
   <div class="space-y-3">
-    <p class="leading-7">A collection of notes, interests, and random small projects 🪴.</p>
+    <p class="leading-7">A collection of notes, interests, and random small projects.</p>
     <ul class="list-disc mx-6">
       <li>
         <a class="text-link" href="/garden/music">[Music]</a>

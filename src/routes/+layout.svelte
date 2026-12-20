@@ -81,10 +81,10 @@
   }
 
   :global(.chicken-sprite) {
-    background-image: var(--chicken-sprite, url("/images/chicken.png"));
+    background-image: var(--chicken-sprite, url("/images/chickens/chicken.png"));
     background-position: 0 -120px;
     background-repeat: no-repeat;
-    background-size: 160px 200px;
+    background-size: 160px 240px;
     display: block;
     height: 40px;
     image-rendering: pixelated;
