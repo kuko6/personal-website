@@ -5,10 +5,12 @@ import {
   stepFlock,
   type Breed,
   type Chicken,
-  type Field,
+  type Farm,
 } from "./flock.ts";
+import type { Field } from "./field.ts";
 import { daytimeAt, type Daytime } from "./daytime.ts";
 import { loadAll, loadImage } from "./images.ts";
+import { listenToPointers } from "./pointer.ts";
 import {
   drawClouds,
   drawPetals,
@@ -17,13 +19,23 @@ import {
   type Backdrop,
   type Scenery,
 } from "./scenery.ts";
-import { sidesOf, viewOf, type View } from "./view.ts";
+import { stepSeeds, type Seed } from "./seeds.ts";
+import type { Sound } from "./sound.svelte.ts";
+import {
+  CHICKEN,
+  chickenPxOf,
+  chickenSizeOf,
+  sidesOf,
+  toScreen,
+  viewOf,
+  type View,
+} from "./view.ts";
 
 const SHADOW = "rgb(60 30 40 / 20%)";
 const INK = "#4b3329";
+// The same two pixels as the seed in the beak.
+const SEED = ["#b45f28", "#5f2615"];
 
-const CHICKEN = 20;
-const CHICKEN_SCALE = 2.5 / 3;
 // The upper of the two beak marks, in sprite pixels from the front of the chicken and up from
 // the beak. The lower one is its mirror image.
 const MARK = [[3, 1], [4, 2], [5, 3]];
@@ -56,6 +68,7 @@ function fieldOf(view: View): Field {
     right: right - 12,
     back: 28 / 3,
     front: (view.height - view.horizonY) / view.px - 2,
+    top: chickenSizeOf(view) - view.horizonY / view.px,
   };
 }
 
@@ -90,27 +103,38 @@ function drawFlock(
   sheets: Record<Breed, HTMLImageElement>,
   flock: Chicken[],
 ) {
-  const px = Math.max(1, Math.round(view.px * CHICKEN_SCALE));
+  const px = chickenPxOf(view);
   const standing = [...flock]
     .sort((a, b) => a.y - b.y)
     .map((chicken) => ({
       chicken,
-      x: Math.round(view.centerX + chicken.x * view.px),
-      y: Math.round(view.horizonY + chicken.y * view.px),
+      ground: toScreen(view, chicken),
+      feet: toScreen(view, { x: chicken.x, y: chicken.y - chicken.height }),
     }));
 
   ctx.fillStyle = SHADOW;
-  for (const { x, y } of standing) {
+  for (const { ground: { x, y } } of standing) {
     ctx.beginPath();
     ctx.ellipse(x, y - 1.6 * px, 6.8 * px, 2 * px, 0, 0, Math.PI * 2);
     ctx.fill();
   }
-  for (const { chicken, x, y } of standing) {
+  for (const { chicken, feet } of standing) {
     ctx.save();
-    ctx.translate(x, y);
+    ctx.translate(feet.x, feet.y);
     if (!chicken.facingRight) ctx.scale(-1, 1);
     drawChicken(ctx, chicken, sheets[chicken.breed], px);
     ctx.restore();
+  }
+}
+
+function drawSeeds(ctx: CanvasRenderingContext2D, view: View, seeds: Seed[]) {
+  const px = chickenPxOf(view);
+  for (const seed of seeds) {
+    const { x, y } = toScreen(view, { x: seed.x, y: seed.y - seed.height });
+    SEED.forEach((color, i) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(x + (i - 1) * px, y - px, px, px);
+    });
   }
 }
 
@@ -118,7 +142,7 @@ function drawFarm(
   ctx: CanvasRenderingContext2D,
   { view, backdrop }: Scene,
   { scenery, chickens }: Sprites,
-  flock: Chicken[],
+  { flock, seeds }: Farm,
   time: number,
 ) {
   ctx.imageSmoothingEnabled = false;
@@ -126,6 +150,7 @@ function drawFarm(
   drawClouds(ctx, view, scenery.clouds, time);
   ctx.drawImage(backdrop.land, 0, 0);
   drawPetals(ctx, view, time);
+  drawSeeds(ctx, view, seeds);
   drawFlock(ctx, view, chickens, flock);
 }
 
@@ -147,7 +172,7 @@ function buildScene(canvas: HTMLCanvasElement, { scenery }: Sprites, daytime: Da
 // Runs the farm on the canvas until the signal is aborted. Rejects if the images don't load.
 export async function runFarm(
   canvas: HTMLCanvasElement,
-  onCluck: (breed: Breed) => void,
+  sound: Sound,
   signal: AbortSignal,
 ) {
   const sprites = await loadSprites();
@@ -155,7 +180,8 @@ export async function runFarm(
 
   const ctx = canvas.getContext("2d")!;
   let scene = buildScene(canvas, sprites, daytimeAt(new Date()));
-  const flock = spawnFlock(scene.field);
+  const farm: Farm = { field: scene.field, flock: spawnFlock(scene.field), seeds: [] };
+  listenToPointers(canvas, farm, () => scene.view, sound.playClicked, signal);
   let previous: number | undefined;
 
   function tick(now: number) {
@@ -169,13 +195,15 @@ export async function runFarm(
     const { to, mix } = scene.daytime;
     if (resized || daytime.to !== to || daytime.mix !== mix) {
       scene = buildScene(canvas, sprites, daytime);
+      farm.field = scene.field;
     }
 
     // Frames stop while the tab is hidden, and the chickens should wait too.
     const dt = Math.min((now - (previous ?? now)) / 1000, 0.1);
     previous = now;
-    stepFlock(flock, dt, scene.field, onCluck);
-    drawFarm(ctx, scene, sprites, flock, now / 1000);
+    stepSeeds(farm.seeds, dt, farm.field);
+    stepFlock(farm, dt, sound.play);
+    drawFarm(ctx, scene, sprites, farm, now / 1000);
   }
   requestAnimationFrame(tick);
 }

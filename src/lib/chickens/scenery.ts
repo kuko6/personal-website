@@ -58,7 +58,7 @@ const CLOUD_LAYERS = [
 
 const PETAL_COLORS = ["#f7b6b6", "#fffaf0", "#fffaf0"];
 // How much of the screen there is for each petal, in square scenery pixels.
-const PETAL_AREA = 4000;
+const PETAL_AREA = 8000;
 // How far past the edges the petals go before they come back on the other side.
 const PETAL_MARGIN = 4;
 

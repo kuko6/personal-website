@@ -1,11 +1,11 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { runFarm } from "#lib/chickens/farm.ts";
-  import { openSound } from "#lib/chickens/sound.svelte.ts";
+  import { openSound, type Sound } from "#lib/chickens/sound.svelte.ts";
 
   let farm: HTMLElement;
   let canvas: HTMLCanvasElement;
-  let sound = $state.raw<ReturnType<typeof openSound>>();
+  let sound = $state.raw<Sound>();
   let failed = $state(false);
   let canFullscreen = $state(false);
   let fullscreenElement = $state<Element | null>(null);
@@ -29,7 +29,7 @@
     sound = opened;
     canFullscreen = document.fullscreenEnabled;
     wake();
-    runFarm(canvas, opened.play, leaving.signal).catch(() => (failed = true));
+    runFarm(canvas, opened, leaving.signal).catch(() => (failed = true));
 
     return () => {
       leaving.abort();
@@ -94,11 +94,18 @@
   .chicken-farm.resting {
     cursor: none;
   }
+  /* Wins over the inline cursor the farm sets. */
+  .chicken-farm.resting canvas {
+    cursor: none !important;
+  }
   canvas {
     display: block;
     width: 100%;
     height: 100%;
     image-rendering: pixelated;
+    touch-action: pinch-zoom;
+    -webkit-user-select: none;
+    user-select: none;
   }
   .controls {
     position: absolute;

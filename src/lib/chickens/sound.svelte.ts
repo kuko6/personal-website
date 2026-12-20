@@ -2,6 +2,8 @@ import { BREEDS, type Breed } from "./flock.ts";
 
 const VOLUME = 0.4;
 
+export type Sound = ReturnType<typeof openSound>;
+
 // Browsers block the sound until the first click on the page. One shared output has to be unlocked
 // only once, while Safari would block every new audio element again.
 export function openSound() {
@@ -39,10 +41,18 @@ export function openSound() {
   function play(breed: Breed) {
     const buffer = clucks.get(BREEDS[breed].sound);
     // Sounds started while the output is blocked would all play at once after unlocking it.
-    if (!buffer || blocked) return;
+    if (!buffer || output.state !== "running") return;
     const player = new AudioBufferSourceNode(output, { buffer });
     player.connect(volume);
     player.start();
+  }
+
+  // The first click also unlocks the output, so its cluck has to wait for that.
+  function playClicked(breed: Breed) {
+    output
+      .resume()
+      .then(() => play(breed))
+      .catch(() => {});
   }
 
   return {
@@ -52,6 +62,7 @@ export function openSound() {
     unlock,
     toggle,
     play,
+    playClicked,
     close: () => output.close(),
   };
 }
