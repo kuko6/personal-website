@@ -49,7 +49,10 @@
 
 <svelte:window
   onpointermove={wake}
-  onpointerdown={wake}
+  onpointerdown={() => {
+    wake();
+    sound?.unlock();
+  }}
   onclick={() => sound?.unlock()}
 />
 <svelte:document bind:fullscreenElement />

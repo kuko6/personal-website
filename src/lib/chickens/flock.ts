@@ -23,7 +23,7 @@ interface BreedInfo {
 const HEN = {
   sound: "/sounds/chicken.m4a",
   calls: [[0.12, 0.2], [0.27, 0.47]],
-  cluckChance: 0.028,
+  cluckChance: 0.06,
 } satisfies Partial<BreedInfo>;
 
 export const BREEDS: Record<Breed, BreedInfo> = {
@@ -34,7 +34,7 @@ export const BREEDS: Record<Breed, BreedInfo> = {
     sprite: "/images/chickens/rooster.png",
     sound: "/sounds/rooster.m4a",
     calls: [[0.07, 0.3], [0.45, 1.9], [1.97, 2.4]],
-    cluckChance: 0.014,
+    cluckChance: 0.04,
   },
 };
 
