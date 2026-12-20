@@ -16,6 +16,7 @@ export function openSound() {
   const on = $derived(!blocked && !muted);
   output.onstatechange = () => (blocked = output.state !== "running");
 
+  const players = new Set<AudioBufferSourceNode>();
   const clucks = new Map<string, AudioBuffer>();
   for (const path of new Set(Object.values(BREEDS).map(({ sound }) => sound))) {
     // The farm works without sounds too.
@@ -27,15 +28,19 @@ export function openSound() {
     clucks.set(path, await output.decodeAudioData(await response.arrayBuffer()));
   }
 
-  function unlock() {
+  // A running output keeps the computer awake, even when it's silent.
+  function update() {
+    const change = muted || document.hidden ? output.suspend() : output.resume();
     // Fails when the click also leaves the page.
-    if (blocked) output.resume().catch(() => {});
+    change.catch(() => {});
   }
+  document.addEventListener("visibilitychange", update);
 
   function toggle() {
     muted = on;
-    volume.gain.value = muted ? 0 : VOLUME;
-    unlock();
+    // Suspended sounds would finish after the sound is turned on again.
+    if (muted) players.forEach((player) => player.stop());
+    update();
   }
 
   function play(breed: Breed) {
@@ -44,11 +49,14 @@ export function openSound() {
     if (!buffer || output.state !== "running") return;
     const player = new AudioBufferSourceNode(output, { buffer });
     player.connect(volume);
+    player.onended = () => players.delete(player);
+    players.add(player);
     player.start();
   }
 
   // The first click also unlocks the output, so its cluck has to wait for that.
   function playClicked(breed: Breed) {
+    if (muted) return;
     output
       .resume()
       .then(() => play(breed))
@@ -59,10 +67,13 @@ export function openSound() {
     get on() {
       return on;
     },
-    unlock,
+    unlock: update,
     toggle,
     play,
     playClicked,
-    close: () => output.close(),
+    close() {
+      document.removeEventListener("visibilitychange", update);
+      return output.close();
+    },
   };
 }
