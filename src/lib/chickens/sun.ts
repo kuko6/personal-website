@@ -1,49 +1,50 @@
-// SunCalc's sunrise formula (Vladimir Agafonkin). The sun counts as up once its
-// center climbs through 0.833° below the horizon, covering its radius and the
-// bend of the air.
+// SunCalc's sun position (Vladimir Agafonkin), as hour angles: how far the sun
+// has turned past the local noon, in radians.
 
-const SUNRISE_DIP = -0.833;
+const RAD = Math.PI / 180;
 const DAY_MS = 86400000;
 const J1970 = 2440588;
 const J2000 = 2451545;
-const J0 = 0.0009;
-const OBLIQUITY = (Math.PI / 180) * 23.4397;
+const OBLIQUITY = RAD * 23.4397;
 
-export type Sun = { sunrise: Date; sunset: Date } | "up" | "down";
+// Altitudes of the sun's center, in degrees. The horizon is the sun's radius
+// plus the bend of the air.
+const HORIZON = -0.833;
+const DARK = -6;
 
-export function sunAt(date: Date, latitude: number, longitude: number): Sun {
+export interface SunAngles {
+  // From -π to π, 0 at noon.
+  hour: number;
+  // The sun is above the horizon while the hour is between -horizon and horizon,
+  // and above DARK between -dark and dark. π if it never goes below, 0 if it never gets above.
+  horizon: number;
+  dark: number;
+}
+
+export function sunAngles(date: Date, latitude: number, longitude: number): SunAngles {
   const days = date.getTime() / DAY_MS - 0.5 + J1970 - J2000;
-  const west = (-longitude * Math.PI) / 180;
-  const latitudeRad = (latitude * Math.PI) / 180;
-  const cycle = Math.round(days - J0 - west / (2 * Math.PI));
-  const noonDays = J0 + west / (2 * Math.PI) + cycle;
-  const anomaly = (Math.PI / 180) * (357.5291 + 0.98560028 * noonDays);
+  const anomaly = RAD * (357.5291 + 0.98560028 * days);
   const ecliptic = eclipticLongitude(anomaly);
   const declination = Math.asin(Math.sin(ecliptic) * Math.sin(OBLIQUITY));
-  const noon = J2000 + transit(noonDays, anomaly, ecliptic);
-  const dip = (SUNRISE_DIP * Math.PI) / 180;
-  const cosHour =
-    (Math.sin(dip) - Math.sin(latitudeRad) * Math.sin(declination)) /
-    (Math.cos(latitudeRad) * Math.cos(declination));
-  if (cosHour < -1) return "up";
-  if (cosHour > 1) return "down";
-
-  const set =
-    J2000 + transit(J0 + (Math.acos(cosHour) + west) / (2 * Math.PI) + cycle, anomaly, ecliptic);
-  return { sunrise: fromJulian(noon - (set - noon)), sunset: fromJulian(set) };
+  const ascension = Math.atan2(Math.sin(ecliptic) * Math.cos(OBLIQUITY), Math.cos(ecliptic));
+  const sidereal = RAD * (280.16 + 360.9856235 * days + longitude);
+  const latitudeRad = RAD * latitude;
+  const crossing = (altitude: number) => {
+    const cosHour =
+      (Math.sin(RAD * altitude) - Math.sin(latitudeRad) * Math.sin(declination)) /
+      (Math.cos(latitudeRad) * Math.cos(declination));
+    return Math.acos(Math.min(1, Math.max(-1, cosHour)));
+  };
+  return { hour: wrap(sidereal - ascension), horizon: crossing(HORIZON), dark: crossing(DARK) };
 }
 
 function eclipticLongitude(anomaly: number): number {
   const center =
-    (Math.PI / 180) *
-    (1.9148 * Math.sin(anomaly) + 0.02 * Math.sin(2 * anomaly) + 0.0003 * Math.sin(3 * anomaly));
-  return anomaly + center + (Math.PI / 180) * 102.9372 + Math.PI;
+    RAD * (1.9148 * Math.sin(anomaly) + 0.02 * Math.sin(2 * anomaly) + 0.0003 * Math.sin(3 * anomaly));
+  return anomaly + center + RAD * 102.9372 + Math.PI;
 }
 
-function transit(days: number, anomaly: number, ecliptic: number): number {
-  return days + 0.0053 * Math.sin(anomaly) - 0.0069 * Math.sin(2 * ecliptic);
-}
-
-function fromJulian(julian: number): Date {
-  return new Date((julian + 0.5 - J1970) * DAY_MS);
+// Wraps the angle into the range from -π to π.
+function wrap(angle: number): number {
+  return angle - 2 * Math.PI * Math.floor((angle + Math.PI) / (2 * Math.PI));
 }

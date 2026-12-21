@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { daytimeAt } from "#lib/chickens/daytime.ts";
+  import { daylightAt, minuteOf } from "#lib/chickens/daytime.ts";
   import { runFarm } from "#lib/chickens/farm.ts";
   import { openSound, type Sound } from "#lib/chickens/sound.svelte.ts";
 
@@ -16,8 +16,7 @@
 
   // Night once the fade into it is halfway, so the links switch with the sky.
   function nightOf(date: Date) {
-    const { from, to, mix } = daytimeAt(date);
-    return (mix < 0.5 ? from : to) === "night";
+    return daylightAt(minuteOf(date)).cover >= 0.5;
   }
 
   function wake() {
@@ -37,7 +36,7 @@
     sound = opened;
     canFullscreen = document.fullscreenEnabled;
     wake();
-    // Stage mix changes on the minute.
+    // The sky changes on the minute.
     night = nightOf(new Date());
     const nightTimer = setInterval(() => (night = nightOf(new Date())), 1000);
     runFarm(canvas, opened, leaving.signal).catch(() => (failed = true));

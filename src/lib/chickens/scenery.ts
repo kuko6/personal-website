@@ -1,4 +1,4 @@
-import type { Daytime, Stage } from "./daytime.ts";
+import type { Daylight } from "./daytime.ts";
 import { loadAll, loadImage } from "./images.ts";
 import { sidesOf, type View } from "./view.ts";
 
@@ -13,20 +13,13 @@ const LAND = [
   "ground_front",
 ] as const;
 
-interface StageInfo {
-  land: "day" | "night";
-  // Color of the sunlight on the land.
-  light?: string;
-  // The sun or the moon, by its top left corner.
-  orb?: { image: "sun" | "moon"; x: number; y: number };
-}
+const SKY = ["sunrise", "day", "sunset", "night"] as const;
 
-const STAGES: Record<Stage, StageInfo> = {
-  sunrise: { land: "day", light: "#f2e2f0", orb: { image: "sun", x: -25, y: -29 } },
-  day: { land: "day" },
-  sunset: { land: "day", light: "#ffe2cc", orb: { image: "sun", x: 48, y: -36 } },
-  night: { land: "night", orb: { image: "moon", x: -52, y: -50 } },
-};
+const TINT = { sunrise: "#f2e2f0", sunset: "#ffe2cc" };
+
+// Half-width and height of the arc, in scenery pixels.
+const ARC_X = 56;
+const ARC_Y = 46;
 
 // How far things reach below the horizon, so the grass overlaps them.
 const SKY_OVERLAP = 3;
@@ -62,11 +55,19 @@ const PETAL_AREA = 8000;
 // How far past the edges the petals go before they come back on the other side.
 const PETAL_MARGIN = 4;
 
+type Land = Record<(typeof LAND)[number], HTMLImageElement>;
+
 export interface Scenery {
-  skies: Record<Stage, HTMLImageElement>;
+  skies: Record<(typeof SKY)[number], HTMLImageElement>;
   orbs: Record<"sun" | "moon", HTMLImageElement>;
-  lands: Record<"day" | "night", Record<(typeof LAND)[number], HTMLImageElement>>;
+  lands: Record<"day" | "night", Land>;
   clouds: HTMLImageElement;
+}
+
+// The land by day and by night, as big as the screen. The light only blends them.
+export interface Grounds {
+  day: HTMLCanvasElement;
+  night: HTMLCanvasElement;
 }
 
 // The parts that don't move, as big as the screen. The clouds go between them.
@@ -77,7 +78,7 @@ export interface Backdrop {
 
 export async function loadScenery(): Promise<Scenery> {
   const [skies, orbs, lands, clouds] = await Promise.all([
-    loadAll(Object.keys(STAGES) as Stage[], (stage) => loadImage(`/images/farm/${stage}/sky.png`)),
+    loadAll(SKY, (name) => loadImage(`/images/farm/${name}/sky.png`)),
     loadAll(["sun", "moon"], (orb) => loadImage(`/images/farm/${orb}.png`)),
     loadAll(["day", "night"], (time) =>
       loadAll(LAND, (name) => loadImage(`/images/farm/${time}/${name}.png`)),
@@ -142,25 +143,63 @@ function* repeat(view: View, start: number, width: number) {
   for (let x = start + Math.floor((left - start) / width) * width; x < right; x += width) yield x;
 }
 
-function paintSky(view: View, { skies, orbs }: Scenery, stage: Stage): HTMLCanvasElement {
-  const { canvas, ctx } = createLayer(view.width, view.horizonY + SKY_OVERLAP * view.px);
-  const sky = skies[stage];
+// The colors of the low sun, in the morning or in the evening.
+function lowOf(sun: number): "sunrise" | "sunset" {
+  return sun < 0.5 ? "sunrise" : "sunset";
+}
+
+// From 0 with the sun on the horizon to 1 at the top of the arc.
+function heightOf(sun: number): number {
+  return Math.sin(Math.PI * sun);
+}
+
+function drawSky(ctx: CanvasRenderingContext2D, view: View, sky: HTMLImageElement, alpha: number) {
+  if (alpha <= 0) return;
+  ctx.globalAlpha = alpha;
   // Tall screens continue the color of the top row.
-  ctx.drawImage(sky, 0, 0, 1, 1, 0, 0, canvas.width, canvas.height);
+  ctx.drawImage(sky, 0, 0, 1, 1, 0, 0, ctx.canvas.width, ctx.canvas.height);
   for (const x of repeat(view, -Math.floor(sky.width / 2), sky.width)) {
     drawCell(ctx, view, sky, x, SKY_OVERLAP - sky.height);
   }
+}
 
-  const { orb } = STAGES[stage];
-  if (orb) drawCell(ctx, view, orbs[orb.image], orb.x, orb.y);
+// One arc from the left horizon (0) to the right (1). drawCell takes the top left.
+function drawOnArc(
+  ctx: CanvasRenderingContext2D,
+  view: View,
+  image: HTMLImageElement,
+  t: number,
+  alpha: number,
+) {
+  if (alpha <= 0) return;
+  ctx.globalAlpha = alpha;
+  drawCell(
+    ctx,
+    view,
+    image,
+    Math.round(-ARC_X * Math.cos(Math.PI * t) - image.width / 2),
+    Math.round(-ARC_Y * Math.sin(Math.PI * t) - image.height / 2),
+  );
+}
+
+function paintSky(
+  view: View,
+  { skies, orbs }: Scenery,
+  { sun, moon, cover }: Daylight,
+): HTMLCanvasElement {
+  const { canvas, ctx } = createLayer(view.width, view.horizonY + SKY_OVERLAP * view.px);
+  drawSky(ctx, view, skies[lowOf(sun)], 1);
+  drawSky(ctx, view, skies.day, heightOf(sun));
+  drawSky(ctx, view, skies.night, cover);
+  drawOnArc(ctx, view, orbs.sun, sun, 1 - cover);
+  drawOnArc(ctx, view, orbs.moon, moon, cover);
+  ctx.globalAlpha = 1;
   return canvas;
 }
 
 // Hills, trees, the house and the ground.
-function paintLand(view: View, { lands }: Scenery, stage: Stage): HTMLCanvasElement {
+function paintGround(view: View, land: Land): HTMLCanvasElement {
   const { canvas, ctx } = createLayer(view.width, view.height);
-  const { land: time, light } = STAGES[stage];
-  const land = lands[time];
 
   for (const hills of [land.hills_far, land.hills_near]) {
     for (const x of repeat(view, HILLS_START, hills.width)) {
@@ -181,28 +220,36 @@ function paintLand(view: View, { lands }: Scenery, stage: Stage): HTMLCanvasElem
       drawCell(ctx, view, rows[row] ?? land.ground_front, x, row * TILE, TILE, variant);
     }
   }
-  return light ? lightLayer(canvas, light) : canvas;
-}
-
-function paintStage(view: View, scenery: Scenery, stage: Stage): Backdrop {
-  return { sky: paintSky(view, scenery, stage), land: paintLand(view, scenery, stage) };
-}
-
-function blendLayers(from: HTMLCanvasElement, to: HTMLCanvasElement, mix: number) {
-  const { canvas, ctx } = createLayer(from.width, from.height);
-  ctx.drawImage(from, 0, 0);
-  ctx.globalAlpha = mix;
-  ctx.drawImage(to, 0, 0);
   return canvas;
 }
 
-export function paintBackdrop(view: View, scenery: Scenery, daytime: Daytime): Backdrop {
-  const from = paintStage(view, scenery, daytime.from);
-  const to = paintStage(view, scenery, daytime.to);
-  return {
-    sky: blendLayers(from.sky, to.sky, daytime.mix),
-    land: blendLayers(from.land, to.land, daytime.mix),
-  };
+export function paintGrounds(view: View, { lands }: Scenery): Grounds {
+  return { day: paintGround(view, lands.day), night: paintGround(view, lands.night) };
+}
+
+function paintLand({ day, night }: Grounds, { sun, cover }: Daylight): HTMLCanvasElement {
+  const { canvas, ctx } = createLayer(day.width, day.height);
+  ctx.drawImage(day, 0, 0);
+  const tint = 1 - heightOf(sun);
+  if (tint > 0) {
+    ctx.globalAlpha = tint;
+    ctx.drawImage(lightLayer(day, TINT[lowOf(sun)]), 0, 0);
+  }
+  if (cover > 0) {
+    ctx.globalAlpha = cover;
+    ctx.drawImage(night, 0, 0);
+  }
+  ctx.globalAlpha = 1;
+  return canvas;
+}
+
+export function paintBackdrop(
+  view: View,
+  scenery: Scenery,
+  grounds: Grounds,
+  daylight: Daylight,
+): Backdrop {
+  return { sky: paintSky(view, scenery, daylight), land: paintLand(grounds, daylight) };
 }
 
 // The sky is an endless row of slots that drifts left. The hash of a slot decides what is in it.
