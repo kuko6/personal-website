@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { daytimeAt } from "#lib/chickens/daytime.ts";
   import { runFarm } from "#lib/chickens/farm.ts";
   import { openSound, type Sound } from "#lib/chickens/sound.svelte.ts";
 
@@ -10,7 +11,14 @@
   let canFullscreen = $state(false);
   let fullscreenElement = $state<Element | null>(null);
   let resting = $state(false);
+  let night = $state(false);
   let restTimer: ReturnType<typeof setTimeout> | undefined;
+
+  // Night once the fade into it is halfway, so the links switch with the sky.
+  function nightOf(date: Date) {
+    const { from, to, mix } = daytimeAt(date);
+    return (mix < 0.5 ? from : to) === "night";
+  }
 
   function wake() {
     resting = false;
@@ -29,12 +37,16 @@
     sound = opened;
     canFullscreen = document.fullscreenEnabled;
     wake();
+    // Stage mix changes on the minute.
+    night = nightOf(new Date());
+    const nightTimer = setInterval(() => (night = nightOf(new Date())), 1000);
     runFarm(canvas, opened, leaving.signal).catch(() => (failed = true));
 
     return () => {
       leaving.abort();
       void opened.close();
       clearTimeout(restTimer);
+      clearInterval(nightTimer);
     };
   });
 </script>
@@ -57,7 +69,7 @@
 />
 <svelte:document bind:fullscreenElement />
 
-<main class="chicken-farm" class:resting bind:this={farm}>
+<main class="chicken-farm" class:resting class:night bind:this={farm}>
   <!-- svelte-ignore a11y_no_interactive_element_to_noninteractive_role -->
   <canvas
     bind:this={canvas}
@@ -131,10 +143,21 @@
     justify-content: center;
     gap: 8px;
   }
-  /* Readable on every sky, from the day to the night. */
-  .controls .text-link:not(:hover) {
+  /* Light on the day skies, dark on the night one. */
+  .controls .text-link {
     color: var(--color-indigo-700);
     background: rgb(255 254 251 / 85%);
+  }
+  .night .controls .text-link {
+    color: rgb(132 120 229);
+    background: rgb(57 61 60 / 85%);
+  }
+  /* A tap counts as hover on touch screens and sticks until the next tap elsewhere. */
+  @media (hover: hover) {
+    .controls .text-link:hover {
+      color: white;
+      background: var(--color-indigo-500);
+    }
   }
   .resting .controls:not(:has(:focus-visible)) {
     opacity: 0;
