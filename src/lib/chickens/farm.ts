@@ -8,7 +8,7 @@ import {
   type Farm,
 } from "./flock.ts";
 import type { Field } from "./field.ts";
-import { daylightAt, minuteOf } from "./daytime.ts";
+import { daylightAt, minuteOf, type Daylight } from "./daytime.ts";
 import { loadAll, loadImage } from "./images.ts";
 import { listenToPointers } from "./pointer.ts";
 import {
@@ -57,6 +57,7 @@ interface Scene {
 // The backdrop in the light of one minute.
 interface Lit {
   minute: number;
+  daylight: Daylight;
   backdrop: Backdrop;
 }
 
@@ -178,21 +179,24 @@ function buildScene(canvas: HTMLCanvasElement, { scenery }: Sprites): Scene {
 }
 
 function light({ view, grounds }: Scene, { scenery }: Sprites, minute: number): Lit {
-  return { minute, backdrop: paintBackdrop(view, scenery, grounds, daylightAt(minute)) };
+  const daylight = daylightAt(minute);
+  return { minute, daylight, backdrop: paintBackdrop(view, scenery, grounds, daylight) };
 }
 
 // Runs the farm on the canvas until the signal is aborted. Rejects if the images don't load.
+// Calls onLight whenever the light changes, starting with the first frame.
 export async function runFarm(
   canvas: HTMLCanvasElement,
   sound: Sound,
   signal: AbortSignal,
+  onLight: (daylight: Daylight) => void,
 ) {
   const sprites = await loadSprites();
   if (signal.aborted) return;
 
   const ctx = canvas.getContext("2d")!;
   let scene = buildScene(canvas, sprites);
-  let lit = light(scene, sprites, minuteOf(new Date()));
+  let lit: Lit | undefined;
   const farm: Farm = { field: scene.field, flock: spawnFlock(scene.field), seeds: [] };
   listenToPointers(canvas, farm, () => scene.view, sound.playClicked, signal);
   let previous: number | undefined;
@@ -209,7 +213,10 @@ export async function runFarm(
       farm.field = scene.field;
     }
     const minute = minuteOf(new Date());
-    if (resized || minute !== lit.minute) lit = light(scene, sprites, minute);
+    if (!lit || resized || minute !== lit.minute) {
+      lit = light(scene, sprites, minute);
+      onLight(lit.daylight);
+    }
 
     // Frames stop while the tab is hidden, and the chickens should wait too.
     const dt = Math.min((now - (previous ?? now)) / 1000, 0.1);

@@ -18,7 +18,7 @@ const SKY = ["sunrise", "day", "sunset", "night"] as const;
 const TINT = { sunrise: "#f2e2f0", sunset: "#ffe2cc" };
 
 // Half-width and height of the arc, in scenery pixels.
-const ARC_X = 56;
+const ARC_X = 72;
 const ARC_Y = 46;
 
 // How far things reach below the horizon, so the grass overlaps them.
@@ -97,16 +97,20 @@ function createLayer(width: number, height: number) {
   return { canvas, ctx };
 }
 
-// Multiplies the layer by a color and keeps its transparent parts.
-function lightLayer(layer: HTMLCanvasElement, color: string): HTMLCanvasElement {
+// A copy of the layer multiplied by a color, from not at all (0) to fully (1). Keeps the
+// transparent parts.
+function lightLayer(layer: HTMLCanvasElement, color: string, amount: number) {
   const { canvas, ctx } = createLayer(layer.width, layer.height);
   ctx.drawImage(layer, 0, 0);
   ctx.globalCompositeOperation = "multiply";
+  ctx.globalAlpha = amount;
   ctx.fillStyle = color;
   ctx.fillRect(0, 0, layer.width, layer.height);
   ctx.globalCompositeOperation = "destination-in";
+  ctx.globalAlpha = 1;
   ctx.drawImage(layer, 0, 0);
-  return canvas;
+  ctx.globalCompositeOperation = "source-over";
+  return { canvas, ctx };
 }
 
 // Stateless, so the same place always gets the same number.
@@ -156,10 +160,12 @@ function heightOf(sun: number): number {
 function drawSky(ctx: CanvasRenderingContext2D, view: View, sky: HTMLImageElement, alpha: number) {
   if (alpha <= 0) return;
   ctx.globalAlpha = alpha;
-  // Tall screens continue the color of the top row.
-  ctx.drawImage(sky, 0, 0, 1, 1, 0, 0, ctx.canvas.width, ctx.canvas.height);
+  const top = SKY_OVERLAP - sky.height;
+  // Tall screens continue the color of the top row. Only above the sky, or it would blend twice.
+  const above = Math.max(0, view.horizonY + top * view.px);
+  ctx.drawImage(sky, 0, 0, 1, 1, 0, 0, ctx.canvas.width, above);
   for (const x of repeat(view, -Math.floor(sky.width / 2), sky.width)) {
-    drawCell(ctx, view, sky, x, SKY_OVERLAP - sky.height);
+    drawCell(ctx, view, sky, x, top);
   }
 }
 
@@ -228,17 +234,9 @@ export function paintGrounds(view: View, { lands }: Scenery): Grounds {
 }
 
 function paintLand({ day, night }: Grounds, { sun, cover }: Daylight): HTMLCanvasElement {
-  const { canvas, ctx } = createLayer(day.width, day.height);
-  ctx.drawImage(day, 0, 0);
-  const tint = 1 - heightOf(sun);
-  if (tint > 0) {
-    ctx.globalAlpha = tint;
-    ctx.drawImage(lightLayer(day, TINT[lowOf(sun)]), 0, 0);
-  }
-  if (cover > 0) {
-    ctx.globalAlpha = cover;
-    ctx.drawImage(night, 0, 0);
-  }
+  const { canvas, ctx } = lightLayer(day, TINT[lowOf(sun)], 1 - heightOf(sun));
+  ctx.globalAlpha = cover;
+  ctx.drawImage(night, 0, 0);
   ctx.globalAlpha = 1;
   return canvas;
 }

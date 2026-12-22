@@ -1,5 +1,5 @@
 import { sunAngles, type SunAngles } from "./sun.ts";
-import { placeOf } from "./zones.ts";
+import { placeOf, type Place } from "./zones.ts";
 
 const MINUTE_MS = 60000;
 const TURN = 2 * Math.PI;
@@ -19,24 +19,28 @@ export function minuteOf(date: Date): number {
 
 export function daylightAt(minute: number): Daylight {
   const date = new Date(minute * MINUTE_MS);
-  const place = placeOf(Intl.DateTimeFormat().resolvedOptions().timeZone);
-  return lightOf(place ? sunAngles(date, place.latitude, place.longitude) : byClock(date));
+  const { latitude, longitude } =
+    placeOf(Intl.DateTimeFormat().resolvedOptions().timeZone) ?? onEquator(date);
+  return lightOf(sunAngles(date, latitude, longitude));
 }
 
-// A timezone with no city keeps the sun up from 6 to 18, with half an hour of twilight.
-function byClock(date: Date): SunAngles {
-  const hours = date.getHours() + date.getMinutes() / 60;
-  return { hour: ((hours - 12) / 24) * TURN, horizon: TURN / 4, dark: TURN / 4 + TURN / 48 };
+// A timezone with no city, like UTC, gets the equator, where the sun is up from about 6 to 18.
+function onEquator(date: Date): Place {
+  // The offset is in minutes, positive to the west, and the earth turns a degree in 4 of them.
+  return { latitude: 0, longitude: -date.getTimezoneOffset() / 4 };
 }
 
 function lightOf({ hour, horizon, dark }: SunAngles): Daylight {
-  // The sun stays up all day, or down all day.
+  // The sun stays up all day, or down all day. Down all day is plain night, without the
+  // twilight that some of these places get around noon.
   if (horizon === Math.PI) return { sun: 0.5, moon: 0, cover: 0 };
   if (horizon === 0) return { sun: 0, moon: turned(hour) / TURN, cover: 1 };
   return {
     sun: clamp((hour + horizon) / (2 * horizon)),
     // The night runs from the sunset horizon, past midnight, to the sunrise horizon.
     moon: clamp(turned(hour - horizon) / (TURN - 2 * horizon)),
+    // Always 1 at midnight, even where the summer night never gets dark. The sun jumps from the
+    // sunset horizon to the sunrise one then, and only a full cover hides it.
     cover: clamp((Math.abs(hour) - horizon) / (dark - horizon)),
   };
 }

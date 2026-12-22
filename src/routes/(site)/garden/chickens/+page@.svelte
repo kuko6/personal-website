@@ -1,6 +1,5 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { daylightAt, minuteOf } from "#lib/chickens/daytime.ts";
   import { runFarm } from "#lib/chickens/farm.ts";
   import { openSound, type Sound } from "#lib/chickens/sound.svelte.ts";
 
@@ -13,11 +12,6 @@
   let resting = $state(false);
   let night = $state(false);
   let restTimer: ReturnType<typeof setTimeout> | undefined;
-
-  // Night once the fade into it is halfway, so the links switch with the sky.
-  function nightOf(date: Date) {
-    return daylightAt(minuteOf(date)).cover >= 0.5;
-  }
 
   function wake() {
     resting = false;
@@ -36,16 +30,15 @@
     sound = opened;
     canFullscreen = document.fullscreenEnabled;
     wake();
-    // The sky changes on the minute.
-    night = nightOf(new Date());
-    const nightTimer = setInterval(() => (night = nightOf(new Date())), 1000);
-    runFarm(canvas, opened, leaving.signal).catch(() => (failed = true));
+    runFarm(canvas, opened, leaving.signal, ({ cover }) => {
+      // Halfway through the fade, so the links switch with the sky.
+      night = cover >= 0.5;
+    }).catch(() => (failed = true));
 
     return () => {
       leaving.abort();
       void opened.close();
       clearTimeout(restTimer);
-      clearInterval(nightTimer);
     };
   });
 </script>
@@ -148,7 +141,7 @@
     background: rgb(255 254 251 / 85%);
   }
   .night .controls .text-link {
-    color: rgb(132 120 229);
+    color: rgb(163 154 240);
     background: rgb(57 61 60 / 85%);
   }
   /* A tap counts as hover on touch screens and sticks until the next tap elsewhere. */
