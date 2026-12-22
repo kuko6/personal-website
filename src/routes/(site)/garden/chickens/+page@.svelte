@@ -10,6 +10,7 @@
   let canFullscreen = $state(false);
   let fullscreenElement = $state<Element | null>(null);
   let resting = $state(false);
+  let night = $state(false);
   let restTimer: ReturnType<typeof setTimeout> | undefined;
 
   function wake() {
@@ -29,7 +30,10 @@
     sound = opened;
     canFullscreen = document.fullscreenEnabled;
     wake();
-    runFarm(canvas, opened, leaving.signal).catch(() => (failed = true));
+    runFarm(canvas, opened, leaving.signal, ({ cover }) => {
+      // Halfway through the fade, so the links switch with the sky.
+      night = cover >= 0.5;
+    }).catch(() => (failed = true));
 
     return () => {
       leaving.abort();
@@ -57,7 +61,7 @@
 />
 <svelte:document bind:fullscreenElement />
 
-<main class="chicken-farm" class:resting bind:this={farm}>
+<main class="chicken-farm" class:resting class:night bind:this={farm}>
   <!-- svelte-ignore a11y_no_interactive_element_to_noninteractive_role -->
   <canvas
     bind:this={canvas}
@@ -131,10 +135,21 @@
     justify-content: center;
     gap: 8px;
   }
-  /* Readable on every sky, from the day to the night. */
-  .controls .text-link:not(:hover) {
+  /* Light on the day skies, dark on the night one. */
+  .controls .text-link {
     color: var(--color-indigo-700);
     background: rgb(255 254 251 / 85%);
+  }
+  .night .controls .text-link {
+    color: rgb(163 154 240);
+    background: rgb(57 61 60 / 85%);
+  }
+  /* A tap counts as hover on touch screens and sticks until the next tap elsewhere. */
+  @media (hover: hover) {
+    .controls .text-link:hover {
+      color: white;
+      background: var(--color-indigo-500);
+    }
   }
   .resting .controls:not(:has(:focus-visible)) {
     opacity: 0;
