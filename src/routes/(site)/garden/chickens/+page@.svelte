@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import Seo from "../../../../components/Seo.svelte";
   import { runFarm } from "#lib/chickens/farm.ts";
   import { openSound, type Sound } from "#lib/chickens/sound.svelte.ts";
 
@@ -43,13 +44,10 @@
   });
 </script>
 
-<svelte:head>
-  <title>Chickens | jpovinec.me</title>
-  <meta
-    name="description"
-    content="A small farm with chickens to keep on your second monitor."
-  />
-</svelte:head>
+<Seo
+  title="Chickens"
+  description="A small farm with chickens to keep on your second monitor."
+/>
 
 <svelte:window
   onpointermove={wake}

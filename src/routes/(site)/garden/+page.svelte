@@ -1,6 +1,11 @@
-<svelte:head>
-  <title>Garden | jpovinec.me</title>
-</svelte:head>
+<script lang="ts">
+  import Seo from "../../../components/Seo.svelte";
+</script>
+
+<Seo
+  title="Garden"
+  description="A collection of Jakub Povinec's notes, interests, and random small projects."
+/>
 <!--
   Notes
     - make a md preprocessor

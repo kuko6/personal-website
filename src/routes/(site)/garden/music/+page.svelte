@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import AlbumCover from "../../../../components/AlbumCover.svelte";
   import Breadcrumb from "../../../../components/Breadcrumb.svelte";
+  import Seo from "../../../../components/Seo.svelte";
   import {
     fetchMusic,
     MUSIC_UNAVAILABLE,
@@ -38,13 +39,10 @@
   });
 </script>
 
-<svelte:head>
-  <title>Music | jpovinec.me</title>
-  <meta
-    name="description"
-    content="What I'm listening to and a musicwall of recently played songs."
-  />
-</svelte:head>
+<Seo
+  title="Music"
+  description="What I'm listening to and a musicwall of recently played songs."
+/>
 
 <div class="music-page">
   <div class="flex items-center justify-between gap-5">

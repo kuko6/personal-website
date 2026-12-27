@@ -1,5 +1,30 @@
+<script lang="ts">
+  import Seo from "../../components/Seo.svelte";
+  import { SITE_NAME, SITE_URL } from "#lib/site.ts";
+
+  const profiles = [
+    { label: "GitHub", href: "https://github.com/kuko6" },
+    { label: "Mastodon", href: "https://mas.to/@kuko6" },
+    // { label: "Bluesky", href: "https://bsky.app/profile/kuko6.bsky.social" },
+    { label: "LinkedIn", href: "https://www.linkedin.com/in/jakub-povinec/" },
+  ];
+
+  const person = {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: SITE_NAME,
+    url: SITE_URL,
+    jobTitle: "Research Engineer",
+    homeLocation: { "@type": "Place", name: "Bratislava, Slovakia" },
+    sameAs: profiles.map(({ href }) => href),
+  };
+</script>
+
+<Seo
+  description="Jakub Povinec is a software engineer from Bratislava, Slovakia, building tools and pipelines for analysing biomedical data in cancer research."
+/>
 <svelte:head>
-  <title>jpovinec.me</title>
+  {@html `<script type="application/ld+json">${JSON.stringify(person)}<\/script>`}
 </svelte:head>
 
 <div class="space-y-6">
@@ -25,22 +50,9 @@
       <!-- <br /> -->
       <p class="leading-7">
         You can find me on:
-        <a
-          href="https://github.com/kuko6"
-          class="text-link">[GitHub]</a
-        >
-        <a
-          href="https://mas.to/@kuko6"
-          class="text-link">[Mastodon]</a
-        >
-        <!-- <a -->
-        <!--   href="https://bsky.app/profile/kuko6.bsky.social" -->
-        <!--   class="text-link">[Bluesky]</a -->
-        <!-- > -->
-        <a
-          href="https://www.linkedin.com/in/jakub-povinec/"
-          class="text-link">[LinkedIn]</a
-        >
+        {#each profiles as { label, href }}
+          <a {href} class="text-link">[{label}]</a>{" "}
+        {/each}
       </p>
     </div>
   </div>

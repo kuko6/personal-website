@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy } from "svelte";
+  import Seo from "../../../components/Seo.svelte";
   import { getChickenEasterEgg } from "../../chickenEasterEgg.svelte.js";
 
   const {
@@ -133,9 +134,10 @@
   ];
 </script>
 
-<svelte:head>
-  <title>Projects | jpovinec.me</title>
-</svelte:head>
+<Seo
+  title="Projects"
+  description="Projects by Jakub Povinec: desktop apps for microscopy images, medical image segmentation, computer vision, web apps and a multiplayer chicken game."
+/>
 <div class="space-y-5">
   <h1>
     <span class="rotated-underline" style="--underline-angle: 1deg; --underline-offset: -8px">Projects</span>

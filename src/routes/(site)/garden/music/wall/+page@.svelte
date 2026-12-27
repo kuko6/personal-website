@@ -4,6 +4,7 @@
   import Breadcrumb from "../../../../../components/Breadcrumb.svelte";
   import LightModeButton from "../../../../../components/LightModeButton.svelte";
   import DarkModeButton from "../../../../../components/DarkModeButton.svelte";
+  import Seo from "../../../../../components/Seo.svelte";
   import {
     fetchMusic,
     mergeRepeats,
@@ -73,13 +74,10 @@
   });
 </script>
 
-<svelte:head>
-  <title>Musicwall | jpovinec.me</title>
-  <meta
-    name="description"
-    content="A wall of the songs I've been listening to, newest first."
-  />
-</svelte:head>
+<Seo
+  title="Musicwall"
+  description="A wall of the songs I've been listening to, newest first."
+/>
 
 <header class="wall-header">
   <Breadcrumb
